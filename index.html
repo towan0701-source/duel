@@ -704,6 +704,58 @@
       </div>
     </header>
 
+    <!-- 10枠デッキ保存・切り替え -->
+    <section class="w-full max-w-6xl mx-auto mb-2 shrink-0 rounded-xl border border-emerald-500/30 bg-slate-900/85 px-3 py-2 shadow-lg">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="text-[11px] font-black text-emerald-300 whitespace-nowrap">保存デッキ 10枠</span>
+        <select id="deck-slot-select" onchange="setSelectedDeckSlot(this.value)" class="min-w-[150px] flex-1 sm:flex-none bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
+          <option value="0">1: メインデッキ</option>
+        </select>
+        <input id="deck-slot-name" type="text" maxlength="24" placeholder="デッキ名" class="min-w-[110px] flex-1 sm:flex-none sm:w-36 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white placeholder-slate-500" />
+        <button onclick="loadSelectedDeckSlot()" class="px-2.5 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-[11px] font-bold text-white">読込・切替</button>
+        <button onclick="saveCurrentDeckToSelectedSlot()" class="px-2.5 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-[11px] font-bold text-white">この枠に保存</button>
+        <button onclick="duplicateCurrentDeckToEmptySlot()" class="px-2.5 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-[11px] font-bold text-white">複製</button>
+        <button onclick="renameSelectedDeckSlot()" class="px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-[11px] font-bold text-white">名前変更</button>
+        <button onclick="deleteSelectedDeckSlot()" class="px-2.5 py-1.5 rounded-lg bg-rose-900 hover:bg-rose-800 text-[11px] font-bold text-white">削除</button>
+      </div>
+      <div id="deck-slot-status" class="mt-1 text-[10px] text-slate-400">編集中のデッキは自動保存されます。</div>
+    </section>
+
+    <!-- カード検索・詳細フィルター -->
+    <section class="w-full max-w-6xl mx-auto mb-2 shrink-0 rounded-xl border border-sky-500/25 bg-slate-900/75 px-3 py-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="deck-search-query" type="search" oninput="setDeckSearch('query', this.value)" placeholder="カード名・能力・種族・カードIDを検索" class="min-w-[190px] flex-[2] bg-slate-950 border border-slate-600 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-500" />
+        <select id="deck-search-type" onchange="setDeckSearch('type', this.value)" class="flex-1 min-w-[90px] bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
+          <option value="all">種類：すべて</option><option value="creature">クリーチャー</option><option value="spell">呪文</option>
+        </select>
+        <select id="deck-search-rarity" onchange="setDeckSearch('rarity', this.value)" class="flex-1 min-w-[82px] bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
+          <option value="all">レア：すべて</option><option value="C">C</option><option value="U">U</option><option value="R">R</option><option value="VR">VR</option><option value="SR">SR</option>
+        </select>
+        <select id="deck-search-tribe" onchange="setDeckSearch('tribe', this.value)" class="flex-1 min-w-[120px] bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
+          <option value="all">種族：すべて</option>
+        </select>
+        <select id="deck-search-ability" onchange="setDeckSearch('ability', this.value)" class="flex-1 min-w-[125px] bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
+          <option value="all">能力：すべて</option><option value="evolution">進化</option><option value="st">S・トリガー</option><option value="blocker">ブロッカー</option><option value="wBreaker">W・ブレイカー</option><option value="speedAttacker">スピードアタッカー</option><option value="slayer">スレイヤー</option><option value="dpHall">DP殿堂</option>
+        </select>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 mt-2">
+        <label class="flex items-center gap-1 text-[10px] text-slate-300">コスト
+          <input id="deck-search-cost-min" type="number" min="0" max="20" placeholder="下限" oninput="setDeckSearch('minCost', this.value)" class="w-14 bg-slate-950 border border-slate-600 rounded-md px-1.5 py-1 text-xs text-white" />
+          ～
+          <input id="deck-search-cost-max" type="number" min="0" max="20" placeholder="上限" oninput="setDeckSearch('maxCost', this.value)" class="w-14 bg-slate-950 border border-slate-600 rounded-md px-1.5 py-1 text-xs text-white" />
+        </label>
+        <select id="deck-search-pack" onchange="setDeckSearch('pack', this.value)" class="min-w-[125px] bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
+          <option value="all">パック：すべて</option><option value="DM01">第1弾</option><option value="DM02">第2弾</option><option value="DM10_13">DM10～13＋GPT</option>
+        </select>
+        <select id="deck-search-sort" onchange="setDeckSearch('sort', this.value)" class="min-w-[115px] bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
+          <option value="cost">コスト順</option><option value="name">名前順</option><option value="rarity">レアリティ順</option><option value="owned">所持枚数順</option>
+        </select>
+        <label class="flex items-center gap-1 text-[10px] text-slate-300 whitespace-nowrap"><input id="deck-search-owned" type="checkbox" onchange="setDeckSearch('ownedOnly', this.checked)" class="accent-sky-500" />所持カードのみ</label>
+        <button onclick="resetDeckSearch()" class="ml-auto px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-[10px] font-bold text-white">検索クリア</button>
+        <span id="deck-search-result-count" class="text-[10px] text-sky-300 whitespace-nowrap">カード 0種</span>
+      </div>
+    </section>
+
     <!-- 文明フィルター＆マナカーブ -->
     <div class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0">
       <div class="flex flex-wrap items-center gap-1.5" id="deck-civ-filters">
@@ -725,6 +777,7 @@
       <div class="lg:col-span-7 bg-slate-900/80 border border-slate-700 rounded-2xl p-3 flex flex-col min-h-0">
         <div class="flex items-center justify-between mb-2 shrink-0">
           <span class="text-xs font-bold text-sky-300">所持カード一覧（タップで追加 / 詳細）</span>
+          <span class="text-[10px] text-violet-200">紫の帯＝種族</span>
           <span class="text-[11px] text-slate-400">同名カード最大4枚</span>
         </div>
         <div id="collection-grid" class="flex-1 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 content-start pr-1"></div>
@@ -903,6 +956,7 @@
             <div class="min-w-0">
               <div id="info-card-name" class="font-bold text-xs sm:text-sm text-white leading-tight truncate">カード名</div>
               <div id="info-card-meta" class="text-[10px] text-slate-300 leading-tight mt-0.5 truncate">文明・タイプ</div>
+              <div id="info-card-tribes" class="text-[10px] text-violet-200 leading-tight mt-0.5 font-bold truncate">種族：---</div>
             </div>
           </div>
           <button type="button" onclick="hideBattleCardInfo()" class="pointer-events-auto w-6 h-6 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center shrink-0">
@@ -1659,6 +1713,12 @@
     let selectedDifficulty = 'easy';
     let deckFilter = 'all';
     let selectedPackSet = 'DM01';
+    const DECK_SLOT_COUNT = 10;
+    let selectedDeckSlot = 0;
+    const deckSearchState = {
+      query: '', type: 'all', rarity: 'all', tribe: 'all', ability: 'all',
+      minCost: '', maxCost: '', pack: 'all', sort: 'cost', ownedOnly: false
+    };
 
     function initDefaultCollection() {
       const col = {};
@@ -1666,6 +1726,35 @@
       // 改造しやすいように少し予備カードも付与
       ['L2','W5','D3','F3','N5'].forEach(id => { col[id] = Math.min(4, (col[id] || 0) + 1); });
       return col;
+    }
+
+    function ensureDeckSlots() {
+      if (!Array.isArray(userData.savedDecks)) {
+        userData.savedDecks = Array(DECK_SLOT_COUNT).fill(null);
+        userData.savedDecks[0] = { name: 'メインデッキ', cards: [...(userData.deck || STARTER_DECK)] };
+        userData.activeDeckSlot = 0;
+      } else {
+        userData.savedDecks = userData.savedDecks.slice(0, DECK_SLOT_COUNT);
+        while (userData.savedDecks.length < DECK_SLOT_COUNT) userData.savedDecks.push(null);
+      }
+      let active = Number.isInteger(userData.activeDeckSlot) ? userData.activeDeckSlot : 0;
+      if (active < 0 || active >= DECK_SLOT_COUNT || !userData.savedDecks[active]) {
+        active = userData.savedDecks.findIndex(slot => slot && Array.isArray(slot.cards));
+      }
+      if (active < 0) {
+        active = 0;
+        userData.savedDecks[0] = { name: 'メインデッキ', cards: [...(userData.deck || STARTER_DECK)] };
+      }
+      userData.activeDeckSlot = active;
+      userData.savedDecks[active].cards = [...(userData.deck || userData.savedDecks[active].cards || STARTER_DECK)];
+      userData.savedDecks.forEach((slot, index) => {
+        if (!slot || !Array.isArray(slot.cards)) userData.savedDecks[index] = null;
+        else {
+          slot.name = String(slot.name || `デッキ${index + 1}`).slice(0, 24);
+          slot.cards = slot.cards.filter(id => !!CARDS_DB[id]);
+        }
+      });
+      selectedDeckSlot = active;
     }
 
     function loadUserData() {
@@ -1676,15 +1765,16 @@
           if (parsed && parsed.collection && Array.isArray(parsed.deck)) {
             userData = parsed;
             // 古いセーブデータも含め、DP殿堂カードは1枚を超えないよう補正する。
-            const beforeCount = userData.deck.length;
             const loadedCounts = {};
             userData.deck = userData.deck.filter(id => {
+              if (!CARDS_DB[id]) return false;
               const nextCount = (loadedCounts[id] || 0) + 1;
               if (nextCount > getMaxCopiesInDeck(id)) return false;
               loadedCounts[id] = nextCount;
               return true;
             });
-            if (userData.deck.length !== beforeCount) saveUserData();
+            ensureDeckSlots(); // 旧セーブは現在のデッキを1枠目へ引き継ぐ
+            saveUserData();
             return;
           }
         }
@@ -1694,12 +1784,222 @@
         collection: initDefaultCollection(),
         deck: [...STARTER_DECK]
       };
+      ensureDeckSlots();
       saveUserData();
     }
 
     function saveUserData() {
+      if (Array.isArray(userData.savedDecks)) {
+        const active = Number.isInteger(userData.activeDeckSlot) ? userData.activeDeckSlot : 0;
+        if (active >= 0 && active < DECK_SLOT_COUNT) {
+          if (!userData.savedDecks[active]) userData.savedDecks[active] = { name: `デッキ${active + 1}`, cards: [] };
+          userData.savedDecks[active].cards = [...userData.deck];
+        }
+      }
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(userData)); } catch (e) {}
       updateHomeHeader();
+    }
+
+    function renderDeckStorageUI() {
+      const select = document.getElementById('deck-slot-select');
+      const nameInput = document.getElementById('deck-slot-name');
+      const status = document.getElementById('deck-slot-status');
+      if (!select || !Array.isArray(userData.savedDecks)) return;
+      select.innerHTML = '';
+      userData.savedDecks.forEach((slot, index) => {
+        const option = document.createElement('option');
+        option.value = String(index);
+        option.textContent = slot
+          ? `${index + 1}: ${slot.name} (${slot.cards.length}/40)`
+          : `${index + 1}: （空き）`;
+        select.appendChild(option);
+      });
+      select.value = String(selectedDeckSlot);
+      const selected = userData.savedDecks[selectedDeckSlot];
+      if (nameInput && document.activeElement !== nameInput) nameInput.value = selected?.name || `デッキ${selectedDeckSlot + 1}`;
+      const active = userData.savedDecks[userData.activeDeckSlot];
+      if (status) status.textContent = `編集中：${active?.name || '未保存'} ／ ${userData.deck.length}/40枚　・デッキ編集はこの枠に自動保存されます。`;
+    }
+
+    function setSelectedDeckSlot(value) {
+      const index = Number(value);
+      if (!Number.isInteger(index) || index < 0 || index >= DECK_SLOT_COUNT) return;
+      selectedDeckSlot = index;
+      renderDeckStorageUI();
+    }
+
+    function loadSelectedDeckSlot() {
+      const slot = userData.savedDecks?.[selectedDeckSlot];
+      if (!slot) {
+        showToast('この枠は空です。「この枠に保存」か「複製」を使ってください', 'warn');
+        return;
+      }
+      userData.activeDeckSlot = selectedDeckSlot;
+      userData.deck = [...slot.cards];
+      saveUserData();
+      renderDeckBuilder();
+      showToast(`「${slot.name}」に切り替えました`, 'success');
+    }
+
+    function saveCurrentDeckToSelectedSlot() {
+      const existing = userData.savedDecks[selectedDeckSlot];
+      if (existing && selectedDeckSlot !== userData.activeDeckSlot && !confirm(`「${existing.name}」を現在のデッキで上書きしますか？`)) return;
+      const nameInput = document.getElementById('deck-slot-name');
+      const name = (nameInput?.value || existing?.name || `デッキ${selectedDeckSlot + 1}`).trim().slice(0, 24) || `デッキ${selectedDeckSlot + 1}`;
+      userData.savedDecks[selectedDeckSlot] = { name, cards: [...userData.deck] };
+      userData.activeDeckSlot = selectedDeckSlot;
+      saveUserData();
+      renderDeckBuilder();
+      showToast(`「${name}」を保存しました`, 'success');
+    }
+
+    function duplicateCurrentDeckToEmptySlot() {
+      const empty = userData.savedDecks.findIndex(slot => !slot);
+      if (empty < 0) {
+        showToast('保存枠がいっぱいです。不要なデッキを削除してください', 'warn');
+        return;
+      }
+      const active = userData.savedDecks[userData.activeDeckSlot];
+      const defaultName = `${active?.name || 'デッキ'} コピー`.slice(0, 24);
+      userData.savedDecks[empty] = { name: defaultName, cards: [...userData.deck] };
+      selectedDeckSlot = empty;
+      userData.activeDeckSlot = empty;
+      saveUserData();
+      renderDeckBuilder();
+      showToast(`「${defaultName}」を複製しました`, 'success');
+    }
+
+    function renameSelectedDeckSlot() {
+      const slot = userData.savedDecks[selectedDeckSlot];
+      if (!slot) {
+        showToast('先にデッキを保存してください', 'warn');
+        return;
+      }
+      const nameInput = document.getElementById('deck-slot-name');
+      const name = (nameInput?.value || '').trim().slice(0, 24);
+      if (!name) {
+        showToast('デッキ名を入力してください', 'warn');
+        return;
+      }
+      slot.name = name;
+      saveUserData();
+      renderDeckStorageUI();
+      showToast(`デッキ名を「${name}」に変更しました`, 'success');
+    }
+
+    function deleteSelectedDeckSlot() {
+      const slot = userData.savedDecks[selectedDeckSlot];
+      if (!slot) {
+        showToast('この枠はすでに空です', 'warn');
+        return;
+      }
+      const savedCount = userData.savedDecks.filter(Boolean).length;
+      if (savedCount <= 1) {
+        showToast('最後の1つは削除できません。先に複製してください', 'warn');
+        return;
+      }
+      if (!confirm(`「${slot.name}」を削除しますか？`)) return;
+      const deletingActive = selectedDeckSlot === userData.activeDeckSlot;
+      userData.savedDecks[selectedDeckSlot] = null;
+      if (deletingActive) {
+        const next = userData.savedDecks.findIndex(Boolean);
+        selectedDeckSlot = next;
+        userData.activeDeckSlot = next;
+        userData.deck = [...userData.savedDecks[next].cards];
+      }
+      saveUserData();
+      renderDeckBuilder();
+      showToast(`「${slot.name}」を削除しました`, 'success');
+    }
+
+    const TRIBE_LABELS = {
+      angel_command: 'エンジェル・コマンド', demon_command: 'デーモン・コマンド',
+      armored_dragon: 'アーマード・ドラゴン', earth_dragon: 'アース・ドラゴン',
+      dragon_zombie: 'ドラゴン・ゾンビ', fire_bird: 'ファイアー・バード',
+      snow_fairy: 'スノーフェアリー', giant: 'ジャイアント', merfolk: 'マーフォーク',
+      earth_eater: 'アースイーター', giant_insect: 'ジャイアント・インセクト',
+      phoenix: 'フェニックス', gpt: 'GPT', gladiator: 'グラディエーター',
+      initiate: 'イニシエート', guardian: 'ガーディアン', cyber_lord: 'サイバーロード',
+      cyber_virus: 'サイバー・ウイルス', leviathan: 'リヴァイアサン',
+      sea_serpent: 'シー・サーペント', ghost: 'ゴースト', living_dead: 'リビング・デッド',
+      parasite_worm: 'パラサイトワーム', humanoid: 'ヒューマノイド',
+      armorloid: 'アーマロイド', beast_folk: 'ビースト・フォーク'
+    };
+
+    // 初期カードと第2弾のオリジナルクリーチャーに種族情報を補完。
+    // 既に明示されている多種族・公式カードの設定は上書きしない。
+    const TRIBE_ICON_MAP = {
+      light: { angel: 'angel_command', seraph: 'angel_command', knight: 'gladiator', spark: 'initiate', shield: 'guardian', mech: 'guardian' },
+      water: { mermaid: 'merfolk', crystal: 'cyber_virus', surfer: 'leviathan', seadragon: 'sea_serpent', wave: 'leviathan', ghost: 'ghost' },
+      dark: { skull: 'living_dead', ghost: 'ghost', smoke: 'ghost', demon: 'demon_command', hand: 'parasite_worm' },
+      fire: { claw: 'humanoid', flameknight: 'humanoid', knight: 'humanoid', mech: 'armorloid', dragon: 'armored_dragon' },
+      nature: { fairy: 'snow_fairy', beast: 'beast_folk', bronze: 'beast_folk', titan: 'giant' }
+    };
+    const TRIBE_ID_OVERRIDES = {
+      W1: ['cyber_lord'], W5: ['sea_serpent'],
+      L1: ['guardian'], L4: ['angel_command'], L5: ['angel_command'],
+      D1: ['living_dead'], D5: ['demon_command'], F1: ['humanoid'], F6: ['armored_dragon'], N2: ['beast_folk'], N5: ['giant']
+    };
+    Object.values(CARDS_DB).forEach(card => {
+      if (card.type !== 'creature' || (Array.isArray(card.tribes) && card.tribes.length)) return;
+      const override = TRIBE_ID_OVERRIDES[card.id];
+      const civ = (Array.isArray(card.civs) && card.civs.length ? card.civs[0] : card.civ);
+      const inferred = TRIBE_ICON_MAP[civ]?.[card.icon];
+      if (override) card.tribes = [...override];
+      else if (inferred) card.tribes = [inferred];
+    });
+
+    function getCardTribeNames(card) {
+      if (!card || card.type !== 'creature') return [];
+      return [...new Set((Array.isArray(card.tribes) ? card.tribes : []).map(id => TRIBE_LABELS[id] || id))];
+    }
+
+    function getCardTribeDisplay(card) {
+      if (!card || card.type !== 'creature') return '種族なし';
+      const names = getCardTribeNames(card);
+      return names.length ? names.join(' / ') : '種族未設定';
+    }
+
+    function initDeckSearchControls() {
+      const tribeSelect = document.getElementById('deck-search-tribe');
+      if (!tribeSelect || tribeSelect.dataset.ready === '1') return;
+      const tribes = new Set();
+      Object.values(CARDS_DB).forEach(card => (card.tribes || []).forEach(tribe => tribes.add(tribe)));
+      if (Object.values(CARDS_DB).some(card => card.gptSupport)) tribes.add('gpt');
+      [...tribes].sort((a, b) => (TRIBE_LABELS[a] || a).localeCompare(TRIBE_LABELS[b] || b, 'ja')).forEach(tribe => {
+        const option = document.createElement('option');
+        option.value = tribe;
+        option.textContent = TRIBE_LABELS[tribe] || tribe;
+        tribeSelect.appendChild(option);
+      });
+      tribeSelect.dataset.ready = '1';
+    }
+
+    let deckSearchRenderTimer = null;
+    function setDeckSearch(key, value) {
+      if (!(key in deckSearchState)) return;
+      deckSearchState[key] = value;
+      if (key === 'query') {
+        clearTimeout(deckSearchRenderTimer);
+        deckSearchRenderTimer = setTimeout(renderDeckBuilder, 120);
+      } else {
+        renderDeckBuilder();
+      }
+    }
+
+    function resetDeckSearch() {
+      clearTimeout(deckSearchRenderTimer);
+      Object.assign(deckSearchState, { query: '', type: 'all', rarity: 'all', tribe: 'all', ability: 'all', minCost: '', maxCost: '', pack: 'all', sort: 'cost', ownedOnly: false });
+      const values = {
+        'deck-search-query': '', 'deck-search-type': 'all', 'deck-search-rarity': 'all',
+        'deck-search-tribe': 'all', 'deck-search-ability': 'all', 'deck-search-cost-min': '', 'deck-search-cost-max': '',
+        'deck-search-pack': 'all', 'deck-search-sort': 'cost', 'deck-search-owned': false
+      };
+      Object.entries(values).forEach(([id, value]) => {
+        const el = document.getElementById(id);
+        if (el) el.type === 'checkbox' ? el.checked = value : el.value = value;
+      });
+      renderDeckBuilder();
     }
 
     /* =========================================================================
@@ -1858,6 +2158,9 @@
         : `background:${civColor}`;
       const isLarge = size === 'large';
       const shownPower = Number.isFinite(opts.powerOverride) ? opts.powerOverride : card.power;
+      const tribeNames = getCardTribeNames(card);
+      const tribeDisplay = getCardTribeDisplay(card);
+      div.title = card.type === 'creature' ? `種族：${tribeDisplay}` : '呪文（種族なし）';
 
       // タグ一覧（ST / ブロッカー / SA / WB / スレイヤー）
       let tagsHtml = '';
@@ -1881,6 +2184,7 @@
         <!-- アートワーク -->
         <div class="w-full h-[58%] relative overflow-hidden">
           ${getCardSvgArt(card)}
+          ${card.type === 'creature' ? `<div class="absolute bottom-0.5 left-0.5 z-10 max-w-[78%] px-1 py-[2px] rounded bg-violet-950/95 border border-violet-300/80 shadow-lg flex items-center gap-0.5 overflow-hidden" title="種族：${tribeDisplay}"><span class="shrink-0 text-[6px] ${isLarge ? 'text-[9px]' : ''} font-black text-violet-200">種族</span><span class="min-w-0 text-[6px] ${isLarge ? 'text-[10px]' : ''} font-black text-white truncate">${tribeDisplay}</span></div>` : ''}
           <div class="absolute bottom-0.5 right-0.5 flex flex-wrap gap-0.5 justify-end">${tagsHtml}</div>
         </div>
 
@@ -2023,6 +2327,16 @@
       const wrap = document.createElement('div');
       wrap.className = 'flex flex-col items-center gap-3';
       wrap.appendChild(cardEl);
+      const tribePanel = document.createElement('div');
+      tribePanel.className = 'w-full bg-violet-950/70 border border-violet-400/70 rounded-xl px-3 py-2';
+      const tribeTitle = document.createElement('div');
+      tribeTitle.className = 'text-[10px] font-black tracking-wider text-violet-200 mb-1';
+      tribeTitle.textContent = 'CARD TRIBE / 種族';
+      const tribeValue = document.createElement('div');
+      tribeValue.className = 'text-sm sm:text-base font-black text-white';
+      tribeValue.textContent = getCardTribeDisplay(card);
+      tribePanel.append(tribeTitle, tribeValue);
+      wrap.appendChild(tribePanel);
       const p = document.createElement('div');
       p.className = 'w-full bg-slate-950/90 border border-slate-700 rounded-xl p-3 text-xs text-slate-200 whitespace-pre-line';
       p.textContent = card.desc;
@@ -2129,6 +2443,8 @@
     }
 
     function renderDeckBuilder() {
+      renderDeckStorageUI();
+      initDeckSearchControls();
       const countBadge = document.getElementById('deck-count-badge');
       const len = userData.deck.length;
       countBadge.textContent = `${len} / 40 枚`;
@@ -2154,14 +2470,50 @@
       // 所持カード一覧
       const colGrid = document.getElementById('collection-grid');
       colGrid.innerHTML = '';
-      const filteredIds = ALL_CARD_IDS
-        .filter(id => {
-          if (deckFilter === 'all') return true;
-          const card = CARDS_DB[id];
-          if (deckFilter === 'gpt') return (card.tribes || []).includes('gpt') || !!card.gptSupport;
-          return getCardCivs(card).includes(deckFilter);
-        })
-        .sort((a, b) => CARDS_DB[a].cost - CARDS_DB[b].cost);
+      const queryWords = deckSearchState.query.trim().toLocaleLowerCase('ja').split(/\s+/).filter(Boolean);
+      const minCost = deckSearchState.minCost === '' ? null : Number(deckSearchState.minCost);
+      const maxCost = deckSearchState.maxCost === '' ? null : Number(deckSearchState.maxCost);
+      const rarityRank = { C: 1, U: 2, R: 3, VR: 4, SR: 5 };
+      const packOf = card => card.pack || 'DM01';
+      const tribeText = tribe => TRIBE_LABELS[tribe] || tribe;
+      let filteredIds = ALL_CARD_IDS.filter(id => {
+        const card = CARDS_DB[id];
+        const civMatch = deckFilter === 'all'
+          || (deckFilter === 'gpt' ? (card.tribes || []).includes('gpt') || !!card.gptSupport : getCardCivs(card).includes(deckFilter));
+        if (!civMatch) return false;
+        if (deckSearchState.type !== 'all' && card.type !== deckSearchState.type) return false;
+        if (deckSearchState.rarity !== 'all' && card.rarity !== deckSearchState.rarity) return false;
+        if (deckSearchState.tribe !== 'all' && !(card.tribes || []).includes(deckSearchState.tribe) && !(deckSearchState.tribe === 'gpt' && card.gptSupport)) return false;
+        if (deckSearchState.ability !== 'all' && !card[deckSearchState.ability]) return false;
+        if (minCost !== null && Number.isFinite(minCost) && card.cost < minCost) return false;
+        if (maxCost !== null && Number.isFinite(maxCost) && card.cost > maxCost) return false;
+        if (deckSearchState.pack !== 'all' && packOf(card) !== deckSearchState.pack) return false;
+        if (deckSearchState.ownedOnly && !(userData.collection[id] > 0)) return false;
+        if (queryWords.length) {
+          const civText = getCardCivs(card).map(civ => CIV_META[civ]?.name || civ).join(' ');
+          const tribes = `${(card.tribes || []).map(tribeText).join(' ')} ${getCardTribeDisplay(card)}`;
+          const abilityTags = [
+            card.evolution ? '進化' : '', card.st ? 'S・トリガー Sトリガー' : '',
+            card.blocker ? 'ブロッカー' : '', card.wBreaker ? 'W・ブレイカー' : '',
+            card.speedAttacker ? 'スピードアタッカー SA' : '', card.slayer ? 'スレイヤー' : '',
+            card.dpHall ? 'DP殿堂' : '', card.gptSupport || (card.tribes || []).includes('gpt') ? 'GPT' : ''
+          ].join(' ');
+          const typeText = card.type === 'creature' ? 'クリーチャー creature' : '呪文 spell';
+          const packText = packOf(card) === 'DM02' ? '第2弾 進化獣降臨' : packOf(card) === 'DM10_13' ? 'DM10 DM11 DM12 DM13 聖拳編 総集パック' : '第1弾 超獣覚醒';
+          const haystack = [card.name, card.desc, card.id, typeText, card.rarity, civText, tribes, abilityTags, packOf(card), packText, String(card.cost), String(card.power || '')].join(' ').toLocaleLowerCase('ja');
+          if (!queryWords.every(word => haystack.includes(word))) return false;
+        }
+        return true;
+      });
+      filteredIds.sort((a, b) => {
+        const ca = CARDS_DB[a], cb = CARDS_DB[b];
+        if (deckSearchState.sort === 'name') return ca.name.localeCompare(cb.name, 'ja');
+        if (deckSearchState.sort === 'rarity') return (rarityRank[cb.rarity] || 0) - (rarityRank[ca.rarity] || 0) || ca.cost - cb.cost;
+        if (deckSearchState.sort === 'owned') return (userData.collection[b] || 0) - (userData.collection[a] || 0) || ca.cost - cb.cost;
+        return ca.cost - cb.cost || (rarityRank[cb.rarity] || 0) - (rarityRank[ca.rarity] || 0) || ca.name.localeCompare(cb.name, 'ja');
+      });
+      const resultCount = document.getElementById('deck-search-result-count');
+      if (resultCount) resultCount.textContent = `検索結果：${filteredIds.length}種`;
 
       filteredIds.forEach(cid => {
         const card = CARDS_DB[cid];
@@ -2290,6 +2642,8 @@
       document.getElementById('info-card-name').textContent = card.name;
       const typeLabel = card.evolution ? `進化クリーチャー / PW ${card.power}` : (card.type === 'creature' ? `クリーチャー / PW ${card.power}` : '呪文');
       document.getElementById('info-card-meta').textContent = `${cardCivs.map(c => `${CIV_META[c].symbol}${CIV_META[c].name}`).join('/')}文明 ・ ${typeLabel} ・ ${card.rarity}`;
+      const tribeInfoEl = document.getElementById('info-card-tribes');
+      if (tribeInfoEl) tribeInfoEl.textContent = card.type === 'creature' ? `種族：${getCardTribeDisplay(card)}` : '種族：なし（呪文）';
 
       const tags = [];
       if (card.st) tags.push('<span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-[9px]">S・トリガー</span>');
@@ -4802,6 +5156,7 @@
     ========================================================================= */
     window.onload = function () {
       loadUserData();
+      initDeckSearchControls();
       updateHomeHeader();
       selectDifficulty('easy');
 
