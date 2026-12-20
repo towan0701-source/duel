@@ -1,0 +1,3907 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>DUEL MASTERS PLAYS - HTML EDITION</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  <style>
+    /* =========================================
+       基本スタイル・カラー変数・フォント設定
+    ========================================= */
+    :root {
+      --civ-light: #facc15;
+      --civ-water: #38bdf8;
+      --civ-dark: #a855f7;
+      --civ-fire: #ef4444;
+      --civ-nature: #22c55e;
+      --bg-deep: #070b19;
+      --bg-panel: rgba(13, 22, 46, 0.88);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #122146 0%, #070b19 75%, #03050c 100%);
+      color: #f8fafc;
+      font-family: 'M PLUS 1p', sans-serif;
+    }
+
+    .font-cyber {
+      font-family: 'Orbitron', 'M PLUS 1p', sans-serif;
+    }
+
+    /* 背景のサイバーグリッド */
+    .battle-bg-grid {
+      background-image:
+        linear-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+      background-size: 36px 36px;
+    }
+
+    /* プレミアムボタンスタイル */
+    .btn-duel {
+      background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 50%, #1e40af 100%);
+      border: 1px solid rgba(147, 197, 253, 0.6);
+      box-shadow: 0 4px 15px rgba(37, 99, 235, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+      touch-action: manipulation;
+    }
+    .btn-duel:hover:not(:disabled) {
+      filter: brightness(1.15);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(59, 130, 246, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+    }
+    .btn-duel:active:not(:disabled) {
+      transform: translateY(1px) scale(0.97);
+    }
+    .btn-duel:disabled {
+      opacity: 0.45;
+      filter: grayscale(0.7);
+      cursor: not-allowed;
+    }
+
+    .btn-gold {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
+      border: 1px solid rgba(254, 240, 138, 0.75);
+      box-shadow: 0 4px 16px rgba(245, 158, 11, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.5);
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 50%, #991b1b 100%);
+      border: 1px solid rgba(254, 202, 202, 0.65);
+      box-shadow: 0 4px 16px rgba(239, 68, 68, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.4);
+    }
+
+    /* =========================================
+       カードUIスタイル
+    ========================================= */
+    .duel-card {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #0f172a;
+      border: 2px solid #475569;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.65);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+      flex-shrink: 0;
+      touch-action: none;
+    }
+
+    .duel-card[data-civ="light"] { border-color: #facc15; background: linear-gradient(160deg, #423306 0%, #1c1917 65%); }
+    .duel-card[data-civ="water"] { border-color: #38bdf8; background: linear-gradient(160deg, #0c3658 0%, #091326 65%); }
+    .duel-card[data-civ="dark"]  { border-color: #a855f7; background: linear-gradient(160deg, #3b0f5e 0%, #13091f 65%); }
+    .duel-card[data-civ="fire"]  { border-color: #ef4444; background: linear-gradient(160deg, #5c1010 0%, #1c0808 65%); }
+    .duel-card[data-civ="nature"]{ border-color: #22c55e; background: linear-gradient(160deg, #0b4623 0%, #07190e 65%); }
+
+    /* プレイ可能カードの発光（手札） */
+    .card-playable {
+      box-shadow: 0 0 14px 2px rgba(56, 189, 248, 0.85), 0 4px 12px rgba(0,0,0,0.7);
+      animation: playablePulse 1.8s infinite ease-in-out;
+    }
+    @keyframes playablePulse {
+      0%, 100% { box-shadow: 0 0 10px 1px rgba(56, 189, 248, 0.75); }
+      50% { box-shadow: 0 0 20px 4px rgba(125, 211, 252, 1); }
+    }
+
+    /* アタック可能クリーチャーの発光（バトルゾーン） */
+    .card-can-attack {
+      box-shadow: 0 0 15px 3px rgba(250, 204, 21, 0.9);
+      cursor: grab;
+      animation: attackPulse 1.5s infinite ease-in-out;
+    }
+    .card-can-attack:active { cursor: grabbing; }
+    @keyframes attackPulse {
+      0%, 100% { box-shadow: 0 0 10px 2px rgba(250, 204, 21, 0.75); }
+      50% { box-shadow: 0 0 22px 5px rgba(253, 224, 71, 1); }
+    }
+
+    /* タップ状態（横向き） */
+    .card-tapped {
+      transform: rotate(90deg) scale(0.92) !important;
+      filter: brightness(0.78);
+    }
+
+    /* 召喚酔いオーバーレイ */
+    .summoning-sick::after {
+      content: 'ZZZ';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 11px;
+      font-weight: 900;
+      color: #93c5fd;
+      text-shadow: 0 0 6px #1d4ed8, 0 1px 2px #000;
+      pointer-events: none;
+      letter-spacing: 1px;
+      opacity: 0.9;
+    }
+
+    /* ターゲットハイライト（攻撃対象・効果対象） */
+    .target-highlight {
+      outline: 3px solid #f43f5e !important;
+      box-shadow: 0 0 24px 6px rgba(244, 63, 94, 0.95) !important;
+      animation: targetBlink 0.75s infinite alternate;
+      cursor: crosshair !important;
+      z-index: 25 !important;
+    }
+    @keyframes targetBlink {
+      from { transform: scale(1); filter: brightness(1.05); }
+      to { transform: scale(1.07); filter: brightness(1.3); }
+    }
+
+    /* ブロッカーバッジ */
+    .badge-blocker {
+      background: linear-gradient(135deg, #38bdf8, #0284c7);
+      border: 1px solid #bae6fd;
+      box-shadow: 0 0 6px rgba(56, 189, 248, 0.8);
+    }
+
+    /* =========================================
+       左下マナゾーン（円形オーブ表示）
+    ========================================= */
+    .mana-orb {
+      position: relative;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #1e3a8a 0%, #0f172a 65%, #020617 100%);
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.5), inset 0 0 16px rgba(56, 189, 248, 0.35);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.18s ease, box-shadow 0.2s ease;
+    }
+    .mana-orb:hover {
+      transform: scale(1.06);
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.85), inset 0 0 20px rgba(56, 189, 248, 0.5);
+    }
+    .mana-orb.mana-drop-active {
+      border-color: #fde047;
+      box-shadow: 0 0 32px rgba(250, 204, 21, 0.95), inset 0 0 24px rgba(250, 204, 21, 0.6);
+      transform: scale(1.12);
+    }
+    .mana-orb.mana-drop-hover {
+      border-color: #ffffff;
+      box-shadow: 0 0 42px 8px rgba(250, 204, 21, 1), inset 0 0 30px rgba(255, 255, 255, 0.75);
+      transform: scale(1.2);
+    }
+    .mana-orb.mana-flash {
+      animation: manaOrbFlash 0.55s ease-out;
+    }
+    @keyframes manaOrbFlash {
+      0% { transform: scale(1); box-shadow: 0 0 18px rgba(56, 189, 248, 0.5); }
+      40% { transform: scale(1.22); box-shadow: 0 0 42px 12px rgba(125, 211, 252, 1), inset 0 0 28px #fff; border-color: #fff; }
+      100% { transform: scale(1); box-shadow: 0 0 18px rgba(56, 189, 248, 0.5); }
+    }
+
+    /* 山札からカードが飛び出す時のフラッシュ */
+    .deck-flash {
+      animation: deckFlashAnim 0.45s ease-out;
+    }
+    @keyframes deckFlashAnim {
+      0% { transform: scale(1); box-shadow: 0 0 0 rgba(56, 189, 248, 0); }
+      35% { transform: scale(1.14); box-shadow: 0 0 24px 6px rgba(125, 211, 252, 0.95); border-color: #fff; }
+      100% { transform: scale(1); box-shadow: 0 0 0 rgba(56, 189, 248, 0); }
+    }
+
+    /* 山札→ゾーン吸い込み飛行カード */
+    .flying-card-fx {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 145;
+      pointer-events: none;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 0 16px rgba(56, 189, 248, 0.85));
+    }
+
+    /* カード裏面（シールド追加・相手ドロー用） */
+    .card-back-duel {
+      border-radius: 8px;
+      border: 2px solid #7dd3fc;
+      background: radial-gradient(circle at 50% 45%, #1d4ed8 0%, #0f172a 65%, #020617 100%);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.75), inset 0 0 12px rgba(186, 230, 253, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .card-back-duel::before {
+      content: '';
+      position: absolute;
+      inset: 5px;
+      border: 1.5px solid rgba(250, 204, 21, 0.7);
+      border-radius: 5px;
+    }
+
+    /* 文明ドット（マナ円周囲/内部） */
+    .civ-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255,255,255,0.75);
+      box-shadow: 0 0 6px currentColor;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .civ-dot-inactive {
+      opacity: 0.22;
+      filter: grayscale(0.9);
+      box-shadow: none;
+    }
+
+    /* =========================================
+       シールド（盾）スタイルとブレイク演出
+    ========================================= */
+    .shield-item {
+      position: relative;
+      width: clamp(36px, 7.5vw, 56px);
+      height: clamp(24px, 4.2vh, 36px);
+      background: linear-gradient(145deg, #38bdf8 0%, #1d4ed8 55%, #0f172a 100%);
+      border: 2px solid #bae6fd;
+      border-radius: 6px 6px 14px 14px;
+      box-shadow: 0 0 10px rgba(56, 189, 248, 0.55), inset 0 1px 4px rgba(255,255,255,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .shield-item.enemy-shield {
+      background: linear-gradient(145deg, #f43f5e 0%, #9f1239 55%, #1f0710 100%);
+      border-color: #fecdd3;
+      box-shadow: 0 0 10px rgba(244, 63, 94, 0.55), inset 0 1px 4px rgba(255,255,255,0.4);
+    }
+
+    /* シールド破壊クラック＆破片アニメーション */
+    @keyframes shieldCrackAnim {
+      0%   { transform: scale(1) rotate(0deg); filter: brightness(1); }
+      20%  { transform: scale(1.28) rotate(-5deg); filter: brightness(2.5); }
+      45%  { transform: scale(1.35) rotate(6deg); filter: brightness(3); box-shadow: 0 0 36px #fff; }
+      100% { transform: scale(0.2) rotate(22deg); opacity: 0; }
+    }
+    .shield-breaking {
+      animation: shieldCrackAnim 0.52s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+    }
+
+    /* =========================================
+       エフェクト用アニメーション群
+    ========================================= */
+    /* 中央カード拡大出現 */
+    @keyframes centerCardPop {
+      0%   { transform: translate(-50%, -50%) scale(0.35) rotate(-6deg); opacity: 0; }
+      60%  { transform: translate(-50%, -50%) scale(1.08) rotate(1deg); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+    }
+    .anim-center-pop {
+      animation: centerCardPop 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15) forwards;
+    }
+
+    /* 効果発動時の波動リング */
+    @keyframes effectRipple {
+      0%   { transform: translate(-50%, -50%) scale(0.3); opacity: 1; border-width: 6px; }
+      100% { transform: translate(-50%, -50%) scale(2.8); opacity: 0; border-width: 1px; }
+    }
+    .fx-ripple {
+      position: fixed;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 120;
+      animation: effectRipple 0.65s ease-out forwards;
+    }
+
+    /* 破壊エフェクト（画面上の指定座標） */
+    @keyframes destroyFlash {
+      0%   { transform: translate(-50%, -50%) scale(0.4) rotate(0deg); opacity: 1; }
+      50%  { transform: translate(-50%, -50%) scale(1.5) rotate(18deg); opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(2.1) rotate(35deg); opacity: 0; }
+    }
+    .fx-destroy {
+      position: fixed;
+      pointer-events: none;
+      z-index: 130;
+      animation: destroyFlash 0.6s ease-out forwards;
+    }
+
+    /* バウンスエフェクト */
+    @keyframes bounceSwirl {
+      0%   { transform: translate(-50%, -50%) scale(0.6) rotate(0deg); opacity: 0.95; }
+      100% { transform: translate(-50%, -140%) scale(1.7) rotate(360deg); opacity: 0; }
+    }
+    .fx-bounce {
+      position: fixed;
+      pointer-events: none;
+      z-index: 130;
+      animation: bounceSwirl 0.65s ease-out forwards;
+    }
+
+    /* パーティクル飛散 */
+    @keyframes shardFly {
+      0%   { transform: translate(0, 0) rotate(0deg) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.15); opacity: 0; }
+    }
+    .fx-shard {
+      position: fixed;
+      pointer-events: none;
+      z-index: 140;
+      animation: shardFly 0.6s cubic-bezier(0.15, 0.85, 0.3, 1) forwards;
+    }
+
+    /* =========================================
+       S・トリガー かっこいいカットイン演出
+    ========================================= */
+    @keyframes stBandSlide {
+      0%   { transform: translateY(-50%) skewY(-6deg) scaleX(0); opacity: 0; }
+      18%  { transform: translateY(-50%) skewY(-6deg) scaleX(1.04); opacity: 1; }
+      85%  { transform: translateY(-50%) skewY(-6deg) scaleX(1); opacity: 1; }
+      100% { transform: translateY(-50%) skewY(-6deg) scaleX(1.1); opacity: 0; }
+    }
+    @keyframes stTextZoom {
+      0%   { transform: scale(2.6) translateX(-80px); opacity: 0; letter-spacing: 0.35em; }
+      25%  { transform: scale(1) translateX(0); opacity: 1; letter-spacing: 0.1em; }
+      82%  { transform: scale(1.04) translateX(8px); opacity: 1; }
+      100% { transform: scale(1.25) translateX(40px); opacity: 0; }
+    }
+    @keyframes stCardSlash {
+      0%   { transform: translateX(120px) rotate(12deg) scale(0.7); opacity: 0; }
+      25%  { transform: translateX(0) rotate(-3deg) scale(1.08); opacity: 1; }
+      85%  { transform: translateX(-8px) rotate(-1deg) scale(1.02); opacity: 1; }
+      100% { transform: translateX(-60px) rotate(-8deg) scale(0.9); opacity: 0; }
+    }
+    .st-band {
+      animation: stBandSlide 1.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .st-title {
+      animation: stTextZoom 1.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .st-card-art {
+      animation: stCardSlash 1.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* ターンバナー */
+    @keyframes bannerSlide {
+      0%   { transform: translate(-50%, -50%) scaleX(0.2); opacity: 0; }
+      20%  { transform: translate(-50%, -50%) scaleX(1.04); opacity: 1; }
+      80%  { transform: translate(-50%, -50%) scaleX(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scaleX(1.15); opacity: 0; }
+    }
+    .turn-banner-anim {
+      animation: bannerSlide 1.15s ease-out forwards;
+    }
+
+    /* 左上カード説明パネル出現アニメ */
+    @keyframes cardInfoPop {
+      0% { transform: translateX(-10px) scale(0.96); opacity: 0; }
+      100% { transform: translateX(0) scale(1); opacity: 1; }
+    }
+    .card-info-pop {
+      animation: cardInfoPop 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.1) forwards;
+    }
+
+    /* パック開封のキラキラ演出 */
+    .pack-foil {
+      background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 28%, #facc15 50%, #ec4899 72%, #312e81 100%);
+      background-size: 200% 200%;
+      animation: foilShimmer 3.2s ease infinite;
+    }
+    @keyframes foilShimmer {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .sr-glow {
+      box-shadow: 0 0 22px 4px rgba(250, 204, 21, 0.9), 0 0 38px 8px rgba(236, 72, 153, 0.55);
+      border-color: #fde047 !important;
+    }
+    .vr-glow {
+      box-shadow: 0 0 18px 3px rgba(168, 85, 247, 0.85);
+      border-color: #d8b4fe !important;
+    }
+
+    /* カスタムスクロールバー */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.5); border-radius: 999px; }
+
+    /* 手札コンテナのホバー持ち上げ */
+    .hand-card-wrap {
+      transition: transform 0.16s ease, margin 0.16s ease, opacity 0.16s ease;
+      touch-action: none;
+    }
+    .hand-card-wrap:hover {
+      transform: translateY(-14px) scale(1.06);
+      z-index: 30;
+    }
+    .hand-dragging-source {
+      opacity: 0.25 !important;
+      transform: scale(0.92) !important;
+    }
+
+    /* 手札ドラッグ中のプレイエリア発光ガイド */
+    .play-drop-active {
+      border: 2px dashed rgba(56, 189, 248, 0.75);
+      background: rgba(14, 165, 233, 0.12);
+      box-shadow: inset 0 0 28px rgba(56, 189, 248, 0.3);
+    }
+    .play-drop-hover {
+      border: 2px solid #7dd3fc !important;
+      background: rgba(56, 189, 248, 0.26) !important;
+      box-shadow: 0 0 26px rgba(56, 189, 248, 0.7), inset 0 0 34px rgba(125, 211, 252, 0.45) !important;
+    }
+    .play-drop-invalid {
+      border: 2px dashed rgba(244, 63, 94, 0.75) !important;
+      background: rgba(244, 63, 94, 0.16) !important;
+    }
+
+    /* 手札ドラッグ追従ゴースト */
+    #hand-drag-ghost {
+      position: fixed;
+      top: 0;
+      left: 0;
+      z-index: 120;
+      pointer-events: none;
+      will-change: transform;
+      filter: drop-shadow(0 16px 26px rgba(0, 0, 0, 0.85));
+    }
+
+    /* ダイレクトアタック対象ゾーン */
+    .direct-attack-zone {
+      animation: targetBlink 0.7s infinite alternate;
+      border: 2px dashed #f43f5e !important;
+      background: rgba(244, 63, 94, 0.22) !important;
+    }
+  </style>
+</head>
+<body class="battle-bg-grid">
+
+  <!-- =========================================================
+       画面1: ホーム / ロビー画面
+  ========================================================= -->
+  <div id="screen-home" class="w-full h-full flex flex-col justify-between p-4 sm:p-6 overflow-y-auto">
+    <!-- ヘッダー -->
+    <header class="w-full max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3 bg-slate-900/80 border border-sky-500/40 rounded-2xl px-4 py-3 backdrop-blur-md shadow-xl">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-900 flex items-center justify-center border border-sky-300 shadow-lg">
+          <span class="font-cyber font-black text-lg text-white">DM</span>
+        </div>
+        <div>
+          <h1 class="font-cyber font-black text-lg sm:text-2xl tracking-wider bg-gradient-to-r from-sky-300 via-white to-amber-300 bg-clip-text text-transparent">
+            DUEL MASTERS PLAYS
+          </h1>
+          <p class="text-[11px] text-sky-300/80">HTML EDITION // ビープ音＆本格演出バトル</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <div class="flex items-center gap-1.5 bg-slate-950/90 border border-amber-400/50 rounded-xl px-3 py-1.5 shadow-inner">
+          <span class="text-amber-400 text-sm">◆</span>
+          <span id="home-gold" class="font-cyber font-bold text-amber-300 text-sm sm:text-base">3000</span>
+          <span class="text-[11px] text-amber-200/70">G</span>
+        </div>
+        <button id="btn-sound-toggle-home" onclick="toggleSound()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold flex items-center gap-1">
+          <span class="sound-icon">🔊</span> <span class="sound-label hidden sm:inline">SOUND ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="w-full max-w-5xl mx-auto my-auto py-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- バトル出撃パネル -->
+      <section class="lg:col-span-7 bg-slate-900/80 border border-sky-500/40 rounded-2xl p-4 sm:p-5 backdrop-blur-md shadow-2xl flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="font-cyber font-bold text-base sm:text-lg text-sky-300 flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse"></span>
+              DUEL ARENA — CPU対戦
+            </h2>
+            <span id="home-deck-status" class="text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold">
+              デッキ 40/40 OK
+            </span>
+          </div>
+          <p class="text-xs text-slate-300 mb-4 leading-relaxed">
+            対戦相手を選んでデュエル開始！勝利するとパック購入用のゴールドを獲得できます。
+            自分のクリーチャーをドラッグで引っ張って相手の盾やタップされたクリーチャーにアタックしよう！
+          </p>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
+            <button onclick="selectDifficulty('easy')" id="diff-easy" class="diff-btn text-left p-3 rounded-xl border-2 border-sky-400 bg-sky-950/60 transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-black text-sky-300">初級 CPU</span>
+                <span class="text-[11px] font-cyber text-amber-300">+200G</span>
+              </div>
+              <div class="font-bold text-sm text-white">速攻の炎使い</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">火＆自然 ビートダウン</div>
+            </button>
+
+            <button onclick="selectDifficulty('normal')" id="diff-normal" class="diff-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-purple-400 transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-black text-purple-300">中級 CPU</span>
+                <span class="text-[11px] font-cyber text-amber-300">+350G</span>
+              </div>
+              <div class="font-bold text-sm text-white">蒼闇の策士</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">水＆闇 トリガー除去</div>
+            </button>
+
+            <button onclick="selectDifficulty('hard')" id="diff-hard" class="diff-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-amber-400 transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-black text-amber-300">上級 CPU</span>
+                <span class="text-[11px] font-cyber text-amber-300">+600G</span>
+              </div>
+              <div class="font-bold text-sm text-white">伝説のデュエリスト</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">全文明 SR切り札フル搭載</div>
+            </button>
+          </div>
+        </div>
+
+        <button onclick="startBattle()" class="btn-duel w-full py-3.5 rounded-xl font-cyber font-black text-base sm:text-lg tracking-widest text-white flex items-center justify-center gap-2">
+          <span>⚔️</span> DUEL START!
+        </button>
+      </section>
+
+      <!-- パック開封 & デッキ編成パネル -->
+      <section class="lg:col-span-5 flex flex-col gap-4">
+        <!-- パックショップ -->
+        <div class="flex-1 bg-slate-900/80 border border-amber-500/40 rounded-2xl p-4 sm:p-5 backdrop-blur-md shadow-xl flex flex-col justify-between">
+          <div>
+            <h2 class="font-cyber font-bold text-base text-amber-300 flex items-center gap-2 mb-1.5">
+              <span>✨</span> CARD PACK SHOP
+            </h2>
+            <p class="text-xs text-slate-300 mb-3">
+              第1弾「超獣覚醒パック」を引いて強力なSR・VR・S・トリガーカードを手に入れよう！
+            </p>
+          </div>
+          <button onclick="openScreen('pack')" class="btn-gold w-full py-3 rounded-xl font-bold text-sm sm:text-base text-white flex items-center justify-center gap-2">
+            <span>🎴</span> パックを引く（150G / 5枚入）
+          </button>
+        </div>
+
+        <!-- デッキ編成 -->
+        <div class="flex-1 bg-slate-900/80 border border-emerald-500/40 rounded-2xl p-4 sm:p-5 backdrop-blur-md shadow-xl flex flex-col justify-between">
+          <div>
+            <h2 class="font-cyber font-bold text-base text-emerald-300 flex items-center gap-2 mb-1.5">
+              <span>🛠️</span> DECK BUILDER
+            </h2>
+            <p class="text-xs text-slate-300 mb-3">
+              パックで手に入れたカードで自分だけの最強40枚デッキに改造しよう！文明・マナカーブ分析付き。
+            </p>
+          </div>
+          <button onclick="openScreen('deck')" class="w-full py-3 rounded-xl font-bold text-sm sm:text-base text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 border border-emerald-300/60 shadow-lg transition flex items-center justify-center gap-2">
+            <span>📋</span> デッキ編成・改造
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- フッター操作ガイド -->
+    <footer class="w-full max-w-5xl mx-auto text-center text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 rounded-xl px-4 py-2 border border-slate-800">
+      <span>操作ヒント：手札を左下マナ円へドラッグでチャージ／場へドラッグで召喚・詠唱（タップも可） ｜ クリーチャーを引っ張ってアタック！</span>
+      <button onclick="openResetModal()" class="text-rose-400/80 hover:text-rose-300 underline">セーブデータ初期化</button>
+    </footer>
+  </div>
+
+  <!-- =========================================================
+       画面2: パック開封画面
+  ========================================================= -->
+  <div id="screen-pack" class="hidden w-full h-full flex flex-col p-4 sm:p-6 overflow-y-auto">
+    <header class="w-full max-w-4xl mx-auto flex items-center justify-between bg-slate-900/85 border border-amber-500/40 rounded-2xl px-4 py-3 mb-4">
+      <button onclick="openScreen('home')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold">
+        ← ホームへ
+      </button>
+      <h2 class="font-cyber font-black text-base sm:text-xl text-amber-300">CARD PACK SHOP</h2>
+      <div class="flex items-center gap-1.5 bg-slate-950 border border-amber-400/50 rounded-xl px-3 py-1.5">
+        <span class="text-amber-400 text-xs">◆</span>
+        <span id="pack-gold" class="font-cyber font-bold text-amber-300 text-sm">3000</span>
+        <span class="text-[10px] text-amber-200/70">G</span>
+      </div>
+    </header>
+
+    <div class="w-full max-w-4xl mx-auto flex-1 flex flex-col items-center justify-center">
+      <!-- 未開封パック待機状態 -->
+      <div id="pack-buy-stage" class="flex flex-col items-center gap-5">
+        <div onclick="buyAndOpenPack(1)" class="pack-foil w-48 h-72 sm:w-56 sm:h-80 rounded-2xl border-2 border-amber-200 shadow-2xl cursor-pointer hover:scale-105 transition flex flex-col items-center justify-between p-4 relative overflow-hidden">
+          <div class="w-full text-center border-b border-white/30 pb-2">
+            <div class="text-[10px] font-cyber tracking-widest text-amber-100">DM-01 EXPANSION</div>
+            <div class="font-black text-lg text-white drop-shadow">超獣覚醒パック</div>
+          </div>
+          <div class="w-24 h-24 rounded-full bg-slate-950/60 border-2 border-amber-300 flex items-center justify-center shadow-inner">
+            <span class="text-5xl">🐉</span>
+          </div>
+          <div class="w-full text-center bg-slate-950/75 rounded-xl py-2 px-2 border border-amber-300/50">
+            <div class="text-[10px] text-amber-200">5枚入り / SR・VR収録</div>
+            <div class="font-cyber font-black text-amber-300 text-base">150 G</div>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          <button onclick="buyAndOpenPack(1)" class="btn-gold px-6 py-3 rounded-xl font-bold text-white text-sm sm:text-base">
+            1パック開封 (150G)
+          </button>
+          <button onclick="buyAndOpenPack(5)" class="btn-duel px-6 py-3 rounded-xl font-bold text-white text-sm sm:text-base">
+            5パック連続開封 (750G)
+          </button>
+        </div>
+        <p class="text-xs text-slate-300 text-center">※パックをタップして開封！SRが出ると虹色フラッシュ＆ファンファーレ！</p>
+      </div>
+
+      <!-- 開封結果表示ステージ -->
+      <div id="pack-result-stage" class="hidden w-full flex flex-col items-center gap-4">
+        <div id="pack-result-title" class="font-cyber font-black text-lg sm:text-2xl text-amber-300 tracking-wider">
+          PACK OPENED!
+        </div>
+        <div id="pack-cards-grid" class="w-full flex flex-wrap items-center justify-center gap-3 max-h-[58dvh] overflow-y-auto p-3"></div>
+        <div class="flex flex-wrap items-center justify-center gap-3 mt-2">
+          <button onclick="resetPackStage()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-500 font-bold text-sm">
+            ショップへ戻る
+          </button>
+          <button onclick="buyAndOpenPack(1)" class="btn-gold px-5 py-2.5 rounded-xl font-bold text-sm text-white">
+            もう1パック引く (150G)
+          </button>
+          <button onclick="openScreen('deck')" class="btn-duel px-5 py-2.5 rounded-xl font-bold text-sm text-white">
+            デッキ編成へ →
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       画面3: デッキ編成・改造画面
+  ========================================================= -->
+  <div id="screen-deck" class="hidden w-full h-full flex flex-col p-3 sm:p-4 overflow-hidden">
+    <!-- ヘッダー -->
+    <header class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 border border-emerald-500/40 rounded-2xl px-3 sm:px-4 py-2.5 mb-3 shrink-0">
+      <div class="flex items-center gap-2">
+        <button onclick="openScreen('home')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold">
+          ← 戻る
+        </button>
+        <h2 class="font-cyber font-black text-sm sm:text-lg text-emerald-300">DECK BUILDER</h2>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="deck-count-badge" class="font-cyber font-bold text-xs sm:text-sm px-3 py-1 rounded-xl bg-emerald-950 border border-emerald-400 text-emerald-300">
+          40 / 40 枚
+        </span>
+        <button onclick="autoFillDeck()" class="px-2.5 py-1.5 rounded-xl bg-sky-700 hover:bg-sky-600 text-xs font-bold border border-sky-400/50">
+          自動補充
+        </button>
+        <button onclick="resetToStarterDeck()" class="px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold border border-slate-500">
+          初期デッキ
+        </button>
+      </div>
+    </header>
+
+    <!-- 文明フィルター＆マナカーブ -->
+    <div class="w-full max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0">
+      <div class="flex flex-wrap items-center gap-1.5" id="deck-civ-filters">
+        <button onclick="setDeckFilter('all')" data-filter="all" class="filter-btn px-3 py-1 rounded-lg text-xs font-bold bg-sky-600 text-white border border-sky-300">全て</button>
+        <button onclick="setDeckFilter('light')" data-filter="light" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-yellow-300 border border-slate-700">光</button>
+        <button onclick="setDeckFilter('water')" data-filter="water" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-sky-300 border border-slate-700">水</button>
+        <button onclick="setDeckFilter('dark')" data-filter="dark" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-purple-300 border border-slate-700">闇</button>
+        <button onclick="setDeckFilter('fire')" data-filter="fire" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-red-400 border border-slate-700">火</button>
+        <button onclick="setDeckFilter('nature')" data-filter="nature" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-800 text-emerald-400 border border-slate-700">自然</button>
+      </div>
+      <!-- ミニマナカーブ -->
+      <div id="deck-mana-curve" class="flex items-end gap-1 bg-slate-900/80 border border-slate-700 rounded-xl px-3 py-1 h-10"></div>
+    </div>
+
+    <!-- メイン2ペイン -->
+    <div class="w-full max-w-6xl mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 min-h-0">
+      <!-- 所持カード一覧 -->
+      <div class="lg:col-span-7 bg-slate-900/80 border border-slate-700 rounded-2xl p-3 flex flex-col min-h-0">
+        <div class="flex items-center justify-between mb-2 shrink-0">
+          <span class="text-xs font-bold text-sky-300">所持カード一覧（タップで追加 / 詳細）</span>
+          <span class="text-[11px] text-slate-400">同名カード最大4枚</span>
+        </div>
+        <div id="collection-grid" class="flex-1 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 content-start pr-1"></div>
+      </div>
+
+      <!-- 現在のデッキ内容 -->
+      <div class="lg:col-span-5 bg-slate-900/85 border border-emerald-500/40 rounded-2xl p-3 flex flex-col min-h-0">
+        <div class="flex items-center justify-between mb-2 shrink-0">
+          <span class="text-xs font-bold text-emerald-300">編成中のデッキ（タップで外す）</span>
+          <button onclick="clearDeck()" class="text-[11px] text-rose-400 hover:text-rose-300 underline">全クリア</button>
+        </div>
+        <div id="current-deck-list" class="flex-1 overflow-y-auto flex flex-col gap-1.5 pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       画面4: 本家デュエプレ風 バトル画面
+  ========================================================= -->
+  <div id="screen-battle" class="hidden w-full h-full flex flex-col justify-between relative overflow-hidden">
+
+    <!-- ======== 上部：相手ステータス・手札・右上マナ ======== -->
+    <div class="w-full flex items-center justify-between px-2 sm:px-4 py-1.5 bg-gradient-to-b from-slate-950/90 to-transparent z-10 shrink-0">
+      <!-- 左上：相手情報 & 墓地 & メニュー -->
+      <div class="flex items-center gap-2">
+        <button onclick="openBattleMenu()" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold">
+          ☰
+        </button>
+        <div id="enemy-player-box" class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-rose-500/50 transition">
+          <div class="w-7 h-7 rounded-full bg-gradient-to-br from-rose-500 to-purple-900 flex items-center justify-center text-xs font-black border border-rose-300">
+            AI
+          </div>
+          <div class="leading-tight">
+            <div id="enemy-name" class="text-[11px] sm:text-xs font-bold text-rose-200">CPU</div>
+            <div class="text-[10px] text-slate-300 flex gap-2">
+              <span>手札:<b id="enemy-hand-count" class="text-white">5</b></span>
+              <span id="enemy-deck-zone" class="px-1 rounded transition">山札:<b id="enemy-deck-count" class="text-white">30</b></span>
+            </div>
+          </div>
+        </div>
+        <!-- 相手墓地 -->
+        <button id="enemy-grave-zone" onclick="openZoneModal('enemy', 'grave')" class="px-2 py-1 rounded-lg bg-purple-950/80 border border-purple-500/50 text-[10px] text-purple-200 hover:brightness-125">
+          墓地 <b id="enemy-grave-count">0</b>
+        </button>
+      </div>
+
+      <!-- 中央上：ターン＆フェイズ表示 -->
+      <div class="hidden sm:flex items-center gap-2 bg-slate-900/90 border border-sky-400/40 rounded-full px-4 py-1 shadow-lg">
+        <span id="turn-indicator" class="font-cyber font-black text-xs text-sky-300">YOUR TURN</span>
+        <span class="text-slate-500">|</span>
+        <span id="phase-indicator" class="text-xs font-bold text-amber-300">メインフェイズ</span>
+      </div>
+
+      <!-- 右上：相手マナ円形オーブ + 音切替 -->
+      <div class="flex items-center gap-2">
+        <button onclick="toggleSound()" class="px-2 py-1 rounded-lg bg-slate-800/80 border border-slate-600 text-xs">
+          <span class="sound-icon">🔊</span>
+        </button>
+        <div id="enemy-mana-orb" onclick="openZoneModal('enemy', 'mana')" class="mana-orb w-12 h-12 sm:w-14 sm:h-14 border-rose-400" title="相手マナゾーン">
+          <div class="font-cyber font-black text-[11px] sm:text-xs text-white leading-none">
+            <span id="enemy-mana-avail">0</span>/<span id="enemy-mana-max">0</span>
+          </div>
+          <div id="enemy-mana-civs" class="flex items-center gap-0.5 mt-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ======== 相手シールドゾーン ======== -->
+    <div id="enemy-shield-zone" class="w-full flex items-center justify-center gap-1.5 sm:gap-2.5 py-1 z-10 shrink-0 min-h-[34px]">
+      <!-- 動的に盾を生成 -->
+    </div>
+
+    <!-- ======== 相手バトルゾーン ======== -->
+    <div id="enemy-battle-zone" class="w-full flex-1 flex items-center justify-center gap-1.5 sm:gap-2.5 px-2 overflow-x-auto min-h-[92px] z-10">
+      <!-- 相手クリーチャー -->
+    </div>
+
+    <!-- ======== 中央バトルライン＆メッセージバー ======== -->
+    <div class="w-full relative flex items-center justify-center py-0.5 shrink-0 z-30">
+      <div class="w-full h-[2px] bg-gradient-to-r from-transparent via-sky-400/60 to-transparent"></div>
+      <div class="absolute flex items-center gap-1.5 max-w-[95vw]">
+        <div id="battle-hint-bar" class="bg-slate-950/90 border border-sky-500/50 rounded-full px-3 py-0.5 text-[10px] sm:text-xs text-sky-200 font-bold shadow-lg whitespace-nowrap truncate">
+          マナをチャージしてクリーチャーを召喚しよう！
+        </div>
+        <button id="target-cancel-btn" type="button" onclick="cancelTargetSelection()" class="hidden px-2.5 py-0.5 rounded-full bg-rose-600 hover:bg-rose-500 border border-rose-300 text-[10px] sm:text-xs font-bold text-white shadow-lg whitespace-nowrap shrink-0 cursor-pointer">
+          キャンセル
+        </button>
+      </div>
+    </div>
+
+    <!-- ======== 自分のバトルゾーン（左に墓地、右に山札＆ターン終了） ======== -->
+    <div class="w-full flex-1 flex items-center justify-between px-2 sm:px-4 gap-2 min-h-[96px] z-10">
+      <!-- 自分のバトルゾーンの左：墓地（要件通り） -->
+      <div onclick="openZoneModal('player', 'grave')" id="player-grave-zone" class="w-12 sm:w-16 h-16 sm:h-22 rounded-xl bg-gradient-to-b from-purple-950/90 to-slate-950 border-2 border-purple-500/60 shadow-lg flex flex-col items-center justify-center cursor-pointer hover:border-purple-300 transition shrink-0 relative">
+        <span class="text-base sm:text-xl">💀</span>
+        <span class="text-[9px] sm:text-[10px] font-bold text-purple-200">墓地</span>
+        <span id="player-grave-count" class="font-cyber font-black text-xs text-white bg-purple-700/90 rounded-full px-1.5 mt-0.5">0</span>
+      </div>
+
+      <!-- 中央：自分のバトルゾーン -->
+      <div id="player-battle-zone" class="flex-1 h-full flex items-center justify-center gap-1.5 sm:gap-2.5 overflow-x-auto px-1 rounded-2xl transition-all duration-150">
+        <!-- 自分クリーチャー -->
+      </div>
+
+      <!-- 右：山札＆ターン終了ボタン（手札のホバーより前面に配置） -->
+      <div class="relative z-30 flex flex-col items-center gap-1.5 shrink-0">
+        <div id="player-deck-zone" class="w-12 sm:w-16 py-1 rounded-lg bg-slate-900/90 border border-sky-500/50 text-center transition">
+          <div class="text-[9px] text-sky-300 font-bold">山札</div>
+          <div id="player-deck-count" class="font-cyber font-black text-xs sm:text-sm text-white">30</div>
+        </div>
+        <button id="btn-end-turn" type="button" onclick="playerEndTurn()" class="btn-duel relative z-30 min-w-[58px] sm:min-w-[68px] px-2.5 sm:px-3.5 py-2.5 sm:py-3 rounded-xl font-cyber font-black text-[10px] sm:text-xs text-white leading-tight text-center cursor-pointer">
+          TURN<br/>END
+        </button>
+      </div>
+    </div>
+
+    <!-- ======== 手札と自分のバトルゾーンの間：自分のシールド（要件通り） ======== -->
+    <div id="player-shield-zone" class="w-full flex items-center justify-center gap-1.5 sm:gap-2.5 py-1 bg-sky-950/25 border-y border-sky-500/20 z-10 shrink-0 min-h-[34px]">
+      <!-- 自分の盾 -->
+    </div>
+
+    <!-- ======== 下部：左下マナゾーン円形 ＋ 手札エリア（要件通り） ======== -->
+    <div class="w-full flex items-end justify-between px-2 sm:px-4 pb-2 pt-1 bg-gradient-to-t from-slate-950 via-slate-950/85 to-transparent gap-2 z-20 shrink-0">
+      <!-- 左下：マナゾーン（円形：「使用可能マナ/最大マナ」＋文明） -->
+      <div class="flex flex-col items-center shrink-0">
+        <div id="player-mana-orb" onclick="openZoneModal('player', 'mana')" class="mana-orb w-[76px] h-[76px] sm:w-[92px] sm:h-[92px]">
+          <div class="text-[8px] sm:text-[9px] font-cyber text-sky-300 tracking-wider uppercase">MANA</div>
+          <div class="font-cyber font-black text-base sm:text-xl text-white leading-tight drop-shadow">
+            <span id="player-mana-avail" class="text-sky-300">0</span><span class="text-slate-400 text-xs sm:text-sm">/</span><span id="player-mana-max">0</span>
+          </div>
+          <!-- マナゾーンにある文明 -->
+          <div id="player-mana-civs" class="flex items-center justify-center gap-1 mt-1"></div>
+        </div>
+        <div id="mana-charge-badge" class="mt-1 text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/25 border border-amber-400/60 text-amber-200">
+          チャージ可
+        </div>
+      </div>
+
+      <!-- 自分の手札 -->
+      <div id="player-hand-zone" class="flex-1 flex items-end justify-center gap-1 sm:gap-2 overflow-x-auto pt-4 pb-1 px-2 min-h-[108px] sm:min-h-[128px]">
+        <!-- 手札カード -->
+      </div>
+    </div>
+
+    <!-- ======== アタック引っ張り用SVGオーバーレイ ======== -->
+    <svg id="drag-overlay" class="fixed inset-0 w-full h-full pointer-events-none z-50 hidden">
+      <defs>
+        <filter id="glow-line" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="3.5" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+        <marker id="arrow-head" markerWidth="12" markerHeight="12" refX="7" refY="6" orient="auto">
+          <path d="M1,1 L11,6 L1,11 L3.5,6 Z" fill="#facc15" stroke="#fef08a" stroke-width="0.6" />
+        </marker>
+      </defs>
+      <circle id="drag-origin" cx="0" cy="0" r="9" fill="rgba(250,204,21,0.35)" stroke="#fde047" stroke-width="2.5" />
+      <line id="drag-line" x1="0" y1="0" x2="0" y2="0" stroke="#facc15" stroke-width="5" stroke-linecap="round" stroke-dasharray="10 6" marker-end="url(#arrow-head)" filter="url(#glow-line)" />
+      <circle id="drag-tip" cx="0" cy="0" r="14" fill="none" stroke="#f43f5e" stroke-width="2.5" stroke-dasharray="5 3" />
+    </svg>
+
+    <!-- ======== 手札ドラッグ用追従ゴースト＆アクションバッジ ======== -->
+    <div id="hand-drag-ghost" class="hidden flex flex-col items-center">
+      <div id="hand-drag-badge" class="hidden mb-1.5 px-3 py-1 rounded-full font-bold text-[11px] sm:text-xs whitespace-nowrap shadow-xl border"></div>
+      <div id="hand-drag-card-slot"></div>
+    </div>
+
+    <!-- ======== 左上：カード能力・説明表示パネル ======== -->
+    <div id="battle-card-info-panel" class="hidden fixed top-14 left-2 sm:top-16 sm:left-3 z-40 w-[235px] sm:w-[285px] pointer-events-none">
+      <div id="battle-card-info-box" class="bg-slate-950/92 border-2 border-sky-400 rounded-2xl p-2.5 sm:p-3 shadow-2xl backdrop-blur-md">
+        <div class="flex items-start justify-between gap-2 mb-1.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="info-card-cost" class="w-6 h-6 sm:w-7 sm:h-7 rounded-full flex items-center justify-center font-cyber font-black text-xs sm:text-sm text-slate-950 border border-white shrink-0">1</span>
+            <div class="min-w-0">
+              <div id="info-card-name" class="font-bold text-xs sm:text-sm text-white leading-tight truncate">カード名</div>
+              <div id="info-card-meta" class="text-[10px] text-slate-300 leading-tight mt-0.5 truncate">文明・タイプ</div>
+            </div>
+          </div>
+          <button type="button" onclick="hideBattleCardInfo()" class="pointer-events-auto w-6 h-6 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center shrink-0">
+            ✕
+          </button>
+        </div>
+        <div id="info-card-tags" class="flex flex-wrap gap-1 mb-1.5 empty:hidden"></div>
+        <div id="info-card-desc" class="text-[11px] sm:text-xs text-slate-100 leading-relaxed whitespace-pre-line bg-slate-900/85 border border-slate-800 rounded-xl px-2.5 py-2"></div>
+        <div id="info-card-note" class="hidden mt-1.5 text-[10px] font-bold text-amber-300 bg-amber-950/50 border border-amber-500/40 rounded-lg px-2 py-1 leading-snug"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 中央カード大表示（カード使用・マナチャージ・手札アクション選択） -->
+  <div id="center-card-modal" class="hidden fixed inset-0 z-[90] bg-slate-950/65 backdrop-blur-[2px] flex flex-col items-center justify-center p-4">
+    <div id="center-card-container" class="flex flex-col items-center gap-3 max-w-xs w-full">
+      <!-- 大サイズカード本体 -->
+      <div id="center-card-slot"></div>
+      <!-- プレイ不可理由の短い注意メッセージ（カード効果説明は左上に表示） -->
+      <div id="center-card-desc" class="hidden w-full bg-rose-950/90 border border-rose-400/60 rounded-xl px-3 py-1.5 text-[11px] font-bold text-rose-200 leading-snug shadow-xl text-center"></div>
+      <!-- 操作ボタン -->
+      <div id="center-card-actions" class="w-full flex flex-wrap items-center justify-center gap-2"></div>
+    </div>
+  </div>
+
+  <!-- 自動演出用：中央カード大表示（マナ吸い込み前 / カード発動中） -->
+  <div id="center-showcase" class="hidden fixed inset-0 z-[100] pointer-events-none">
+    <div id="showcase-card-wrap" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 flex flex-col items-center">
+      <div id="showcase-banner" class="mb-2 px-4 py-1 rounded-full font-cyber font-black text-xs sm:text-sm tracking-widest bg-sky-600/90 border border-sky-200 text-white shadow-lg">
+        CARD PLAYED
+      </div>
+      <div id="showcase-card-slot"></div>
+    </div>
+  </div>
+
+  <!-- S・トリガー かっこいいカットインオーバーレイ -->
+  <div id="st-cutin-overlay" class="hidden fixed inset-0 z-[150] bg-slate-950/75 pointer-events-none overflow-hidden">
+    <!-- 斜めネオン帯 -->
+    <div class="st-band fixed top-1/2 left-[-10%] w-[120%] h-40 sm:h-52 bg-gradient-to-r from-amber-500/95 via-yellow-300/95 to-rose-600/95 border-y-4 border-white shadow-[0_0_60px_rgba(250,204,21,0.95)] flex items-center justify-center gap-4 sm:gap-8 px-6">
+      <div class="st-title flex flex-col items-start">
+        <span class="font-cyber font-black text-xs sm:text-base text-slate-950 tracking-[0.25em] bg-white/90 px-3 py-0.5 rounded-sm mb-1">
+          ⚡ COUNTER ACTIVATION ⚡
+        </span>
+        <span class="font-cyber font-black text-3xl sm:text-6xl text-white drop-shadow-[0_4px_12px_rgba(0,0,0,0.9)] italic">
+          SHIELD TRIGGER!
+        </span>
+        <span id="st-cutin-owner" class="font-bold text-xs sm:text-base text-slate-950 mt-1">
+          S・トリガー発動!!
+        </span>
+      </div>
+      <div id="st-cutin-card" class="st-card-art shrink-0"></div>
+    </div>
+  </div>
+
+  <!-- ターン切替バナー -->
+  <div id="turn-banner" class="hidden fixed top-1/2 left-1/2 z-[110] pointer-events-none">
+    <div id="turn-banner-inner" class="px-10 py-3 rounded-xl border-y-2 border-sky-200 bg-gradient-to-r from-transparent via-blue-700/95 to-transparent shadow-2xl text-center">
+      <div id="turn-banner-text" class="font-cyber font-black text-2xl sm:text-4xl tracking-widest text-white drop-shadow">
+        YOUR TURN
+      </div>
+      <div id="turn-banner-sub" class="text-xs sm:text-sm font-bold text-sky-200 mt-0.5">
+        TURN 1
+      </div>
+    </div>
+  </div>
+
+  <!-- 汎用モーダル（S・トリガー使用確認 / ブロッカー確認 / ゾーン一覧 / 勝敗結果 / メニュー） -->
+  <div id="generic-modal" class="hidden fixed inset-0 z-[160] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-slate-900 border-2 border-sky-400/60 rounded-2xl p-5 shadow-2xl flex flex-col gap-4 max-h-[85dvh]">
+      <div class="flex items-center justify-between border-b border-slate-700 pb-2">
+        <h3 id="modal-title" class="font-cyber font-black text-base sm:text-lg text-sky-300">TITLE</h3>
+        <button id="modal-close-x" onclick="closeGenericModal()" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+      </div>
+      <div id="modal-body" class="overflow-y-auto text-sm text-slate-200"></div>
+      <div id="modal-actions" class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-800"></div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[200] flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <script>
+    /* =========================================================================
+       1. Web Audio API 効果音・ビープ音エンジン（外部音声URLなし・完全合成）
+    ========================================================================= */
+    const SoundFX = {
+      ctx: null,
+      enabled: true,
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume().catch(() => {});
+        }
+      },
+
+      // 単発ビープ／トーン生成ヘルパー
+      tone(freq, duration = 0.12, type = 'sine', gainVal = 0.16, delay = 0, freqEnd = null) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (freqEnd !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+          }
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(gainVal, now + 0.012);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration + 0.02);
+        } catch (e) {}
+      },
+
+      // ノイズバースト（爆発・ガラス割れ用）
+      noise(duration = 0.25, gainVal = 0.2, delay = 0, filterFreq = 1800) {
+        if (!this.enabled) return;
+        try {
+          this.init();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + delay;
+          const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+          const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+          const src = this.ctx.createBufferSource();
+          src.buffer = buffer;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(filterFreq, now);
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+        } catch (e) {}
+      },
+
+      // 各種デュエプレ風電子ビープ＆SE
+      click() { this.tone(880, 0.06, 'triangle', 0.12, 0, 1180); },
+      cancel() { this.tone(420, 0.08, 'triangle', 0.1, 0, 260); },
+      error() {
+        this.tone(220, 0.09, 'sawtooth', 0.12, 0);
+        this.tone(180, 0.12, 'sawtooth', 0.12, 0.09);
+      },
+      draw() {
+        this.tone(520, 0.07, 'sine', 0.12, 0, 880);
+        this.tone(1040, 0.06, 'triangle', 0.08, 0.05);
+      },
+      // マナチャージ（吸い込み電子音＋着弾ビープ）
+      manaSuck() {
+        this.tone(360, 0.34, 'sine', 0.16, 0, 1280);
+        this.tone(720, 0.28, 'triangle', 0.1, 0.06, 1560);
+        this.tone(1320, 0.14, 'square', 0.09, 0.34, 1760);
+      },
+      // 山札からシールドへ吸い込まれる電子音
+      deckToShield() {
+        this.tone(520, 0.24, 'triangle', 0.14, 0, 1040);
+        this.tone(1040, 0.16, 'sine', 0.12, 0.18, 1568);
+        this.tone(1568, 0.14, 'square', 0.08, 0.32);
+      },
+      // カード召喚・使用
+      summon() {
+        this.tone(260, 0.14, 'sawtooth', 0.14, 0, 520);
+        this.tone(520, 0.18, 'triangle', 0.16, 0.08, 780);
+        this.tone(1040, 0.22, 'sine', 0.15, 0.14);
+      },
+      // 効果発動ビープ
+      effect() {
+        this.tone(988, 0.08, 'square', 0.1, 0);
+        this.tone(1318, 0.12, 'square', 0.1, 0.07);
+        this.tone(1975, 0.2, 'sine', 0.13, 0.14);
+      },
+      // アタック引っ張り開始
+      dragStart() { this.tone(640, 0.07, 'triangle', 0.1, 0, 960); },
+      // アタック宣言
+      attack() {
+        this.tone(480, 0.12, 'sawtooth', 0.16, 0, 180);
+        this.tone(920, 0.1, 'square', 0.11, 0.04, 320);
+      },
+      // シールドブレイク（ガラス割れ＋電子警告ビープ音）
+      shieldBreak() {
+        this.noise(0.32, 0.26, 0, 2600);
+        this.tone(1480, 0.07, 'square', 0.14, 0);
+        this.tone(1120, 0.07, 'square', 0.14, 0.07);
+        this.tone(1760, 0.16, 'sawtooth', 0.13, 0.14, 620);
+      },
+      // S・トリガー発動カットイン（鋭い警告ビープ連打＋高揚ファンファーレ）
+      shieldTrigger() {
+        this.tone(1568, 0.07, 'square', 0.15, 0);
+        this.tone(1568, 0.07, 'square', 0.15, 0.09);
+        this.tone(2093, 0.14, 'square', 0.16, 0.18);
+        this.tone(523, 0.35, 'sawtooth', 0.12, 0.28, 1046);
+        this.tone(1046, 0.4, 'triangle', 0.15, 0.34);
+        this.tone(1568, 0.45, 'sine', 0.15, 0.42);
+      },
+      // 破壊エフェクト音
+      destroy() {
+        this.noise(0.35, 0.28, 0, 750);
+        this.tone(220, 0.28, 'sawtooth', 0.18, 0, 55);
+      },
+      // バウンスエフェクト音
+      bounce() {
+        this.tone(380, 0.18, 'sine', 0.16, 0, 1240);
+        this.tone(620, 0.16, 'triangle', 0.12, 0.08, 1680);
+      },
+      // ターン開始
+      turnStart() {
+        this.tone(587, 0.09, 'triangle', 0.12, 0);
+        this.tone(880, 0.16, 'triangle', 0.14, 0.09);
+      },
+      // パック開封
+      packOpen(isSR = false) {
+        this.noise(0.22, 0.18, 0, 3200);
+        this.tone(659, 0.1, 'triangle', 0.14, 0.05);
+        this.tone(880, 0.1, 'triangle', 0.14, 0.14);
+        this.tone(1318, 0.22, 'sine', 0.16, 0.23);
+        if (isSR) {
+          this.tone(1760, 0.35, 'square', 0.12, 0.32);
+          this.tone(2093, 0.5, 'sine', 0.18, 0.4);
+        }
+      },
+      // 勝利・敗北
+      victory() {
+        [523, 659, 784, 1046].forEach((f, i) => this.tone(f, 0.24, 'triangle', 0.16, i * 0.12));
+      },
+      defeat() {
+        [440, 392, 349, 262].forEach((f, i) => this.tone(f, 0.28, 'sawtooth', 0.12, i * 0.15));
+      }
+    };
+
+    /* =========================================================================
+       2. カードデータベース（5文明・26種類の本格デュエプレ風カード）
+    ========================================================================= */
+    const CIV_META = {
+      light:  { name: '光', color: '#facc15', bg: '#713f12', symbol: '☀' },
+      water:  { name: '水', color: '#38bdf8', bg: '#0c4a6e', symbol: '💧' },
+      dark:   { name: '闇', color: '#a855f7', bg: '#581c87', symbol: '💀' },
+      fire:   { name: '火', color: '#ef4444', bg: '#7f1d1d', symbol: '🔥' },
+      nature: { name: '自然', color: '#22c55e', bg: '#14532d', symbol: '🌿' }
+    };
+
+    const CARDS_DB = {
+      // ===== 光文明 =====
+      L1: {
+        id: 'L1', name: '閃光の守護者ホーリー', civ: 'light', type: 'creature', cost: 2, power: 3000, rarity: 'C',
+        blocker: true, cantAttackPlayer: true, icon: 'shield',
+        desc: '■ブロッカー（相手クリーチャーの攻撃をブロックできる）\n■相手プレイヤーを攻撃できない。'
+      },
+      L2: {
+        id: 'L2', name: '雷鳴の騎士ラ・ウラ', civ: 'light', type: 'creature', cost: 4, power: 4000, rarity: 'R',
+        blocker: true, onPlay: 'tap_one', icon: 'knight',
+        desc: '■ブロッカー\n■バトルゾーンに出た時、相手のクリーチャーを1体選びタップする。'
+      },
+      L3: {
+        id: 'L3', name: 'ホーリー・フラッシュ', civ: 'light', type: 'spell', cost: 6, power: 0, rarity: 'R',
+        st: true, onPlay: 'tap_all', icon: 'spark',
+        desc: '■S・トリガー\n■相手のクリーチャーをすべてタップする。'
+      },
+      L4: {
+        id: 'L4', name: '聖盾の使徒エメラルダ', civ: 'light', type: 'creature', cost: 5, power: 4500, rarity: 'VR',
+        blocker: true, onPlay: 'add_shield', icon: 'angel',
+        desc: '■ブロッカー\n■出た時、山札の上から1枚を自分のシールドに追加する。'
+      },
+      L5: {
+        id: 'L5', name: '聖霊王アルカ・ノヴァ', civ: 'light', type: 'creature', cost: 7, power: 9500, rarity: 'SR',
+        blocker: true, wBreaker: true, onPlay: 'tap_all', icon: 'seraph',
+        desc: '■ブロッカー ■W・ブレイカー\n■出た時、相手のクリーチャーをすべてタップする！'
+      },
+
+      // ===== 水文明 =====
+      W1: {
+        id: 'W1', name: 'アクア・ハルカス', civ: 'water', type: 'creature', cost: 3, power: 2000, rarity: 'C',
+        onPlay: 'draw_1', icon: 'mermaid',
+        desc: '■バトルゾーンに出た時、カードを1枚引く。'
+      },
+      W2: {
+        id: 'W2', name: 'スパイラル・ウェーブ', civ: 'water', type: 'spell', cost: 2, power: 0, rarity: 'C',
+        st: true, onPlay: 'bounce_one', icon: 'wave',
+        desc: '■S・トリガー\n■相手のクリーチャーを1体選び、持ち主の手札に戻す（バウンス）。'
+      },
+      W3: {
+        id: 'W3', name: 'エナジー・ストリーム', civ: 'water', type: 'spell', cost: 3, power: 0, rarity: 'C',
+        onPlay: 'draw_2', icon: 'crystal',
+        desc: '■カードを2枚引く。'
+      },
+      W4: {
+        id: 'W4', name: 'アクア・サーファー', civ: 'water', type: 'creature', cost: 6, power: 2000, rarity: 'R',
+        st: true, onPlay: 'bounce_one', icon: 'surfer',
+        desc: '■S・トリガー\n■出た時、相手のクリーチャーを1体選び、手札に戻す（バウンス）。'
+      },
+      W5: {
+        id: 'W5', name: '蒼海龍クリスタル・ランサー', civ: 'water', type: 'creature', cost: 6, power: 8000, rarity: 'SR',
+        wBreaker: true, unblockable: true, onPlay: 'draw_1', icon: 'seadragon',
+        desc: '■W・ブレイカー ■ブロックされない\n■出た時、カードを1枚引く。'
+      },
+
+      // ===== 闇文明 =====
+      D1: {
+        id: 'D1', name: '漆黒の刺客スカル', civ: 'dark', type: 'creature', cost: 2, power: 1000, rarity: 'C',
+        slayer: true, icon: 'skull',
+        desc: '■スレイヤー（バトルした後、相手クリーチャーを破壊する）'
+      },
+      D2: {
+        id: 'D2', name: 'ゴースト・タッチ', civ: 'dark', type: 'spell', cost: 2, power: 0, rarity: 'C',
+        st: true, onPlay: 'discard_1', icon: 'ghost',
+        desc: '■S・トリガー\n■相手の手札をランダムに1枚捨てさせる。'
+      },
+      D3: {
+        id: 'D3', name: 'デス・スモーク', civ: 'dark', type: 'spell', cost: 4, power: 0, rarity: 'R',
+        onPlay: 'destroy_untapped', icon: 'smoke',
+        desc: '■相手のアンタップしているクリーチャーを1体選び、破壊する。'
+      },
+      D4: {
+        id: 'D4', name: 'デーモン・ハンド', civ: 'dark', type: 'spell', cost: 6, power: 0, rarity: 'R',
+        st: true, onPlay: 'destroy_one', icon: 'hand',
+        desc: '■S・トリガー\n■相手のクリーチャーを1体選び、破壊する。'
+      },
+      D5: {
+        id: 'D5', name: '悪魔神バロム・エクリプス', civ: 'dark', type: 'creature', cost: 7, power: 10000, rarity: 'SR',
+        wBreaker: true, onPlay: 'destroy_and_discard', icon: 'demon',
+        desc: '■W・ブレイカー\n■出た時、相手クリーチャー1体を破壊し、相手の手札を1枚捨てさせる！'
+      },
+
+      // ===== 火文明 =====
+      F1: {
+        id: 'F1', name: '凶戦士ブレイズ・クロー', civ: 'fire', type: 'creature', cost: 1, power: 1000, rarity: 'C',
+        icon: 'claw',
+        desc: '■1マナで展開できる最速のアタッカー！'
+      },
+      F2: {
+        id: 'F2', name: '火炎の突撃兵パイロ', civ: 'fire', type: 'creature', cost: 3, power: 2000, rarity: 'C',
+        speedAttacker: true, icon: 'flameknight',
+        desc: '■スピードアタッカー（召喚酔いせずすぐ攻撃できる）'
+      },
+      F3: {
+        id: 'F3', name: 'クリムゾン・ハンマー', civ: 'fire', type: 'spell', cost: 2, power: 0, rarity: 'C',
+        onPlay: 'destroy_2000', icon: 'hammer',
+        desc: '■パワー2000以下の相手クリーチャーを1体選び、破壊する。'
+      },
+      F4: {
+        id: 'F4', name: 'トルネード・フレイム', civ: 'fire', type: 'spell', cost: 5, power: 0, rarity: 'R',
+        st: true, onPlay: 'destroy_4000', icon: 'tornado',
+        desc: '■S・トリガー\n■パワー4000以下の相手クリーチャーを1体選び、破壊する。'
+      },
+      F5: {
+        id: 'F5', name: '機神装甲ヴァル・ブレード', civ: 'fire', type: 'creature', cost: 5, power: 6000, rarity: 'VR',
+        speedAttacker: true, wBreaker: true, icon: 'mech',
+        desc: '■スピードアタッカー ■W・ブレイカー\n■召喚して即座に2枚のシールドを貫く！'
+      },
+      F6: {
+        id: 'F6', name: 'ボルシャック・フレア・ドラゴン', civ: 'fire', type: 'creature', cost: 6, power: 7000, rarity: 'SR',
+        wBreaker: true, onPlay: 'destroy_4000', icon: 'dragon',
+        desc: '■W・ブレイカー\n■出た時、パワー4000以下の相手クリーチャー1体を焼き払う！'
+      },
+
+      // ===== 自然文明 =====
+      N1: {
+        id: 'N1', name: 'フェアリー・ライフ', civ: 'nature', type: 'spell', cost: 2, power: 0, rarity: 'C',
+        st: true, onPlay: 'mana_boost_1', icon: 'fairy',
+        desc: '■S・トリガー\n■山札の上から1枚をマナゾーンに置く。'
+      },
+      N2: {
+        id: 'N2', name: '青銅の鎧', civ: 'nature', type: 'creature', cost: 3, power: 1000, rarity: 'C',
+        onPlay: 'mana_boost_1', icon: 'bronze',
+        desc: '■バトルゾーンに出た時、山札の上から1枚をマナゾーンに置く。'
+      },
+      N3: {
+        id: 'N3', name: 'ナチュラ・トラップ', civ: 'nature', type: 'spell', cost: 6, power: 0, rarity: 'R',
+        st: true, onPlay: 'mana_send_one', icon: 'trap',
+        desc: '■S・トリガー\n■相手のクリーチャーを1体選び、相手のマナゾーンへ送る。'
+      },
+      N4: {
+        id: 'N4', name: '大勇者「ふたつ牙」', civ: 'nature', type: 'creature', cost: 5, power: 6000, rarity: 'VR',
+        wBreaker: true, onPlay: 'mana_boost_2', icon: 'beast',
+        desc: '■W・ブレイカー\n■出た時、山札の上から2枚をマナゾーンに置く。'
+      },
+      N5: {
+        id: 'N5', name: '大樹王ガイア・タイタン', civ: 'nature', type: 'creature', cost: 6, power: 9000, rarity: 'SR',
+        wBreaker: true, onPlay: 'mana_boost_1_draw_1', icon: 'titan',
+        desc: '■W・ブレイカー\n■出た時、1枚マナブーストし、さらにカードを1枚引く！'
+      }
+    };
+
+    const ALL_CARD_IDS = Object.keys(CARDS_DB);
+
+    // 初期40枚デッキ（火・自然・水バランス型ですぐ楽しい）
+    const STARTER_DECK = [
+      'F1','F1','F1','F2','F2','F2','F3','F3','F4','F4','F5','F6',
+      'N1','N1','N1','N2','N2','N2','N3','N3','N4',
+      'W1','W1','W1','W2','W2','W3','W3','W4','W4',
+      'L1','L1','L3','L3',
+      'D1','D1','D4','D4','D2','D2'
+    ];
+
+    // CPU難易度別デッキ定義
+    const CPU_PRESETS = {
+      easy: {
+        name: '速攻の炎使い',
+        reward: 200,
+        deck: [
+          'F1','F1','F1','F1','F2','F2','F2','F2','F3','F3','F3','F4','F4','F4','F5','F5',
+          'N1','N1','N1','N1','N2','N2','N2','N2','N3','N3','N4','N4',
+          'L1','L1','L1','L2','L2','L3','L3','W1','W1','W2','W2','F6'
+        ]
+      },
+      normal: {
+        name: '蒼闇の策士',
+        reward: 350,
+        deck: [
+          'W1','W1','W1','W1','W2','W2','W2','W3','W3','W3','W4','W4','W4','W5','W5',
+          'D1','D1','D1','D2','D2','D2','D3','D3','D3','D4','D4','D4','D4','D5','D5',
+          'L1','L1','L2','L2','L3','L3','N1','N1','N2','N2'
+        ]
+      },
+      hard: {
+        name: '伝説のデュエリスト',
+        reward: 600,
+        deck: [
+          'F2','F2','F4','F4','F5','F5','F6','F6','F6',
+          'N1','N1','N1','N2','N2','N2','N3','N3','N4','N4','N5','N5',
+          'W1','W1','W2','W2','W4','W4','W4','W5','W5',
+          'D4','D4','D4','D5','D5',
+          'L2','L3','L3','L4','L5'
+        ]
+      }
+    };
+
+    /* =========================================================================
+       3. 美麗インラインSVGカードアートワーク生成（外部画像URL不要）
+    ========================================================================= */
+    function getCardSvgArt(card) {
+      const c = CIV_META[card.civ].color;
+      const icons = {
+        dragon: `<path d="M20 70 Q35 25 65 20 Q55 40 78 35 Q62 55 82 68 Q55 62 48 82 Q36 65 20 70 Z" fill="${c}" opacity="0.9"/><circle cx="52" cy="38" r="4" fill="#fff"/>`,
+        seraph: `<path d="M50 16 L62 45 L88 38 L66 60 L74 84 L50 70 L26 84 L34 60 L12 38 L38 45 Z" fill="${c}" stroke="#fff" stroke-width="2"/>`,
+        seadragon: `<path d="M18 65 C25 25, 75 20, 82 50 C70 42, 60 60, 78 75 C55 82, 32 75, 18 65 Z" fill="${c}" stroke="#bae6fd" stroke-width="2"/><circle cx="62" cy="40" r="4" fill="#fff"/>`,
+        demon: `<path d="M24 22 L42 38 L50 18 L58 38 L76 22 L68 58 L50 84 L32 58 Z" fill="${c}" stroke="#f5d0fe" stroke-width="2"/><circle cx="41" cy="52" r="4" fill="#fde047"/><circle cx="59" cy="52" r="4" fill="#fde047"/>`,
+        titan: `<rect x="34" y="42" width="32" height="38" rx="6" fill="#166534" stroke="${c}" stroke-width="3"/><circle cx="50" cy="34" r="22" fill="${c}" opacity="0.88"/><circle cx="43" cy="32" r="3" fill="#fff"/><circle cx="57" cy="32" r="3" fill="#fff"/>`,
+        shield: `<path d="M50 16 L78 28 V52 C78 68 64 80 50 86 C36 80 22 68 22 52 V28 Z" fill="${c}" opacity="0.85" stroke="#fff" stroke-width="2.5"/>`,
+        knight: `<polygon points="50,15 72,38 64,80 36,80 28,38" fill="${c}" stroke="#fff" stroke-width="2"/><line x1="50" y1="26" x2="50" y2="72" stroke="#fff" stroke-width="3"/>`,
+        spark: `<polygon points="54,12 28,52 48,52 42,88 74,44 52,44" fill="#fef08a" stroke="#fff" stroke-width="2"/>`,
+        angel: `<path d="M14 40 Q32 18 50 45 Q68 18 86 40 Q72 68 50 58 Q28 68 14 40 Z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="50" cy="30" r="9" fill="#fff"/>`,
+        mermaid: `<path d="M50 18 C65 32 72 52 50 84 C28 52 35 32 50 18 Z" fill="${c}" stroke="#e0f2fe" stroke-width="2"/>`,
+        wave: `<path d="M14 58 Q30 22 50 48 T86 44 Q74 78 46 74 T14 58 Z" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`,
+        crystal: `<polygon points="50,14 74,46 50,86 26,46" fill="${c}" stroke="#fff" stroke-width="2.5" opacity="0.9"/>`,
+        surfer: `<path d="M16 70 Q50 38 84 68" stroke="#bae6fd" stroke-width="5" fill="none"/><polygon points="50,20 68,54 32,54" fill="${c}" stroke="#fff" stroke-width="2"/>`,
+        skull: `<circle cx="50" cy="44" r="24" fill="${c}" stroke="#f3e8ff" stroke-width="2"/><circle cx="41" cy="42" r="5" fill="#0f172a"/><circle cx="59" cy="42" r="5" fill="#0f172a"/><rect x="40" y="64" width="20" height="14" rx="3" fill="${c}"/>`,
+        ghost: `<path d="M26 78 V44 A24 24 0 0 1 74 44 V78 L62 68 L50 78 L38 68 Z" fill="${c}" opacity="0.88" stroke="#e9d5ff" stroke-width="2"/>`,
+        smoke: `<circle cx="38" cy="54" r="18" fill="${c}" opacity="0.75"/><circle cx="58" cy="46" r="22" fill="${c}" opacity="0.85"/><circle cx="48" cy="64" r="16" fill="#581c87"/>`,
+        hand: `<path d="M30 82 L26 42 L36 38 L38 56 L42 22 L52 22 L52 54 L58 26 L68 28 L64 58 L76 42 L82 48 L66 82 Z" fill="${c}" stroke="#f5d0fe" stroke-width="2"/>`,
+        claw: `<path d="M22 24 L46 76 M44 18 L60 80 M66 24 L74 74" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`,
+        flameknight: `<path d="M50 14 C72 34 78 62 50 86 C22 62 28 34 50 14 Z" fill="${c}" stroke="#fef08a" stroke-width="2"/><polygon points="50,34 62,64 38,64" fill="#fde047"/>`,
+        hammer: `<rect x="45" y="40" width="10" height="44" fill="#cbd5e1"/><rect x="20" y="18" width="60" height="26" rx="4" fill="${c}" stroke="#fde047" stroke-width="2"/>`,
+        tornado: `<path d="M22 24 H78 L64 46 H36 L58 66 H42 L50 84" fill="none" stroke="${c}" stroke-width="6" stroke-linejoin="round"/>`,
+        mech: `<polygon points="50,16 78,34 70,78 30,78 22,34" fill="${c}" stroke="#fde047" stroke-width="2.5"/><rect x="36" y="38" width="28" height="10" fill="#38bdf8"/>`,
+        fairy: `<circle cx="50" cy="48" r="10" fill="#fef08a"/><ellipse cx="32" cy="42" rx="16" ry="9" transform="rotate(-20 32 42)" fill="${c}" opacity="0.85"/><ellipse cx="68" cy="42" rx="16" ry="9" transform="rotate(20 68 42)" fill="${c}" opacity="0.85"/>`,
+        bronze: `<polygon points="50,18 76,42 66,80 34,80 24,42" fill="#b45309" stroke="${c}" stroke-width="3"/><circle cx="50" cy="48" r="10" fill="${c}"/>`,
+        trap: `<circle cx="50" cy="50" r="30" fill="none" stroke="${c}" stroke-width="5" stroke-dasharray="10 6"/><circle cx="50" cy="50" r="14" fill="${c}"/>`,
+        beast: `<polygon points="24,24 44,44 56,44 76,24 68,74 50,84 32,74" fill="${c}" stroke="#dcfce7" stroke-width="2"/><polygon points="38,56 44,74 48,56" fill="#fff"/><polygon points="52,56 56,74 62,56" fill="#fff"/>`
+      };
+      return `
+        <svg viewBox="0 0 100 100" class="w-full h-full">
+          <defs>
+            <radialGradient id="g-${card.id}" cx="50%" cy="45%" r="55%">
+              <stop offset="0%" stop-color="${c}" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="#020617" stop-opacity="0.95"/>
+            </radialGradient>
+          </defs>
+          <rect width="100" height="100" fill="url(#g-${card.id})"/>
+          <circle cx="50" cy="50" r="42" fill="none" stroke="${c}" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="4 4"/>
+          ${icons[card.icon] || icons.crystal}
+        </svg>
+      `;
+    }
+
+    /* =========================================================================
+       4. セーブデータ・ユーザー進行状態（ゴールド・所持カード・デッキ）
+    ========================================================================= */
+    const STORAGE_KEY = 'dmp_html_save_v1';
+
+    let userData = {
+      gold: 3000, // 最初からパックをたくさん引いて遊べる！
+      collection: {},
+      deck: [...STARTER_DECK]
+    };
+
+    let selectedDifficulty = 'easy';
+    let deckFilter = 'all';
+
+    function initDefaultCollection() {
+      const col = {};
+      STARTER_DECK.forEach(id => { col[id] = (col[id] || 0) + 1; });
+      // 改造しやすいように少し予備カードも付与
+      ['L2','W5','D3','F3','N5'].forEach(id => { col[id] = Math.min(4, (col[id] || 0) + 1); });
+      return col;
+    }
+
+    function loadUserData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.collection && Array.isArray(parsed.deck)) {
+            userData = parsed;
+            return;
+          }
+        }
+      } catch (e) {}
+      userData = {
+        gold: 3000,
+        collection: initDefaultCollection(),
+        deck: [...STARTER_DECK]
+      };
+      saveUserData();
+    }
+
+    function saveUserData() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(userData)); } catch (e) {}
+      updateHomeHeader();
+    }
+
+    /* =========================================================================
+       5. 画面遷移・共通UIヘルパー
+    ========================================================================= */
+    function openScreen(name) {
+      SoundFX.click();
+      ['home', 'pack', 'deck', 'battle'].forEach(s => {
+        document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
+      });
+      if (name !== 'battle') {
+        hideBattleCardInfo();
+        closeCenterCardModal();
+        cancelHandDrag();
+        onAttackDragCancel();
+        if (targetSelectResolve) {
+          targetSelectResolve = null;
+        }
+      }
+      if (name === 'home') updateHomeHeader();
+      if (name === 'pack') {
+        document.getElementById('pack-gold').textContent = userData.gold;
+        resetPackStage(true);
+      }
+      if (name === 'deck') {
+        renderDeckBuilder();
+      }
+    }
+
+    function updateHomeHeader() {
+      const homeGold = document.getElementById('home-gold');
+      const packGold = document.getElementById('pack-gold');
+      if (homeGold) homeGold.textContent = userData.gold;
+      if (packGold) packGold.textContent = userData.gold;
+
+      const statusEl = document.getElementById('home-deck-status');
+      if (statusEl) {
+        const len = userData.deck.length;
+        if (len === 40) {
+          statusEl.textContent = 'デッキ 40/40 OK';
+          statusEl.className = 'text-xs px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 font-bold';
+        } else {
+          statusEl.textContent = `デッキ ${len}/40 未完成`;
+          statusEl.className = 'text-xs px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold';
+        }
+      }
+    }
+
+    function toggleSound() {
+      SoundFX.enabled = !SoundFX.enabled;
+      document.querySelectorAll('.sound-icon').forEach(el => {
+        el.textContent = SoundFX.enabled ? '🔊' : '🔇';
+      });
+      document.querySelectorAll('.sound-label').forEach(el => {
+        el.textContent = SoundFX.enabled ? 'SOUND ON' : 'SOUND OFF';
+      });
+      if (SoundFX.enabled) SoundFX.click();
+    }
+
+    function selectDifficulty(diff) {
+      SoundFX.click();
+      selectedDifficulty = diff;
+      ['easy', 'normal', 'hard'].forEach(d => {
+        const btn = document.getElementById(`diff-${d}`);
+        if (d === diff) {
+          btn.className = 'diff-btn text-left p-3 rounded-xl border-2 border-sky-400 bg-sky-950/70 shadow-lg transition';
+        } else {
+          btn.className = 'diff-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-slate-500 transition';
+        }
+      });
+    }
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const div = document.createElement('div');
+      const colors = {
+        info: 'bg-sky-900/95 border-sky-400 text-sky-100',
+        warn: 'bg-amber-900/95 border-amber-400 text-amber-100',
+        error: 'bg-rose-900/95 border-rose-400 text-rose-100',
+        success: 'bg-emerald-900/95 border-emerald-400 text-emerald-100'
+      };
+      div.className = `px-4 py-2 rounded-xl border text-xs sm:text-sm font-bold shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
+      div.textContent = msg;
+      container.appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        div.style.transform = 'translateY(-10px)';
+        setTimeout(() => div.remove(), 300);
+      }, 2200);
+    }
+
+    function openGenericModal(title, bodyHtml, actions = [], showCloseX = true) {
+      document.getElementById('modal-title').textContent = title;
+      document.getElementById('modal-body').innerHTML = bodyHtml;
+      document.getElementById('modal-close-x').classList.toggle('hidden', !showCloseX);
+      const actEl = document.getElementById('modal-actions');
+      actEl.innerHTML = '';
+      actions.forEach(a => {
+        const btn = document.createElement('button');
+        btn.className = a.cls || 'btn-duel px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white';
+        btn.textContent = a.label;
+        btn.onclick = () => {
+          SoundFX.click();
+          if (a.onClick) a.onClick();
+        };
+        actEl.appendChild(btn);
+      });
+      document.getElementById('generic-modal').classList.remove('hidden');
+    }
+
+    function closeGenericModal() {
+      document.getElementById('generic-modal').classList.add('hidden');
+    }
+
+    function openResetModal() {
+      SoundFX.click();
+      openGenericModal(
+        'セーブデータ初期化',
+        '<p class="text-slate-300">ゴールド・所持カード・改造したデッキを初期状態に戻します。よろしいですか？</p>',
+        [
+          { label: 'キャンセル', cls: 'px-4 py-2 rounded-xl bg-slate-700 text-xs font-bold', onClick: closeGenericModal },
+          {
+            label: '初期化する',
+            cls: 'btn-danger px-4 py-2 rounded-xl text-xs font-bold text-white',
+            onClick: () => {
+              localStorage.removeItem(STORAGE_KEY);
+              loadUserData();
+              closeGenericModal();
+              showToast('データを初期化しました', 'info');
+            }
+          }
+        ]
+      );
+    }
+
+    /* =========================================================================
+       6. カードHTML生成コンポーネント（サイズ別：hand / field / large / mini）
+    ========================================================================= */
+    function createCardElement(card, size = 'hand', opts = {}) {
+      const div = document.createElement('div');
+      const sizeClasses = {
+        hand:  'w-[68px] h-[98px] sm:w-[82px] sm:h-[118px]',
+        field: 'w-[62px] h-[88px] sm:w-[76px] sm:h-[108px]',
+        large: 'w-[180px] h-[256px] sm:w-[205px] sm:h-[290px]',
+        mini:  'w-full aspect-[7/10]'
+      };
+      div.className = `duel-card ${sizeClasses[size] || sizeClasses.hand} ${opts.extraClass || ''}`;
+      div.dataset.civ = card.civ;
+      if (card.rarity === 'SR' && (size === 'large' || opts.showGlow)) div.classList.add('sr-glow');
+      if (card.rarity === 'VR' && (size === 'large' || opts.showGlow)) div.classList.add('vr-glow');
+
+      const civColor = CIV_META[card.civ].color;
+      const isLarge = size === 'large';
+
+      // タグ一覧（ST / ブロッカー / SA / WB / スレイヤー）
+      let tagsHtml = '';
+      if (card.st) tagsHtml += `<span class="px-1 py-[1px] rounded bg-amber-400 text-slate-950 font-black text-[8px] ${isLarge ? 'text-[10px] px-1.5' : ''}">S.T</span>`;
+      if (card.blocker) tagsHtml += `<span class="badge-blocker px-1 py-[1px] rounded text-white font-black text-[8px] ${isLarge ? 'text-[10px] px-1.5' : ''}">盾</span>`;
+      if (card.speedAttacker) tagsHtml += `<span class="px-1 py-[1px] rounded bg-rose-600 text-white font-black text-[8px] ${isLarge ? 'text-[10px] px-1.5' : ''}">SA</span>`;
+      if (card.wBreaker) tagsHtml += `<span class="px-1 py-[1px] rounded bg-orange-500 text-white font-black text-[8px] ${isLarge ? 'text-[10px] px-1.5' : ''}">WB</span>`;
+      if (card.slayer) tagsHtml += `<span class="px-1 py-[1px] rounded bg-purple-600 text-white font-black text-[8px] ${isLarge ? 'text-[10px] px-1.5' : ''}">殺</span>`;
+
+      div.innerHTML = `
+        <!-- 上部：コスト丸＋レアリティ -->
+        <div class="absolute top-1 left-1 z-10 w-5 h-5 ${isLarge ? 'w-8 h-8 text-base' : 'text-[11px]'} rounded-full flex items-center justify-center font-cyber font-black text-slate-950 border border-white shadow" style="background:${civColor}">
+          ${card.cost}
+        </div>
+        <div class="absolute top-1 right-1 z-10 px-1 rounded bg-slate-950/80 border border-white/25 font-cyber font-black ${isLarge ? 'text-xs px-1.5' : 'text-[8px]'} ${card.rarity==='SR'?'text-amber-300':card.rarity==='VR'?'text-purple-300':'text-slate-300'}">
+          ${card.rarity}
+        </div>
+
+        <!-- アートワーク -->
+        <div class="w-full h-[58%] relative overflow-hidden">
+          ${getCardSvgArt(card)}
+          <div class="absolute bottom-0.5 right-0.5 flex flex-wrap gap-0.5 justify-end">${tagsHtml}</div>
+        </div>
+
+        <!-- 下部テキスト＆パワー -->
+        <div class="w-full h-[42%] px-1 py-0.5 flex flex-col justify-between bg-slate-950/90 border-t border-white/15">
+          <div class="${isLarge ? 'text-xs leading-snug' : 'text-[8px] sm:text-[9px] leading-tight'} font-bold text-white line-clamp-2">
+            ${card.name}
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="${isLarge ? 'text-[10px]' : 'text-[7px]'} font-bold" style="color:${civColor}">
+              ${card.type === 'creature' ? 'クリーチャー' : '呪文'}
+            </span>
+            ${card.type === 'creature' ? `<span class="font-cyber font-black ${isLarge ? 'text-sm' : 'text-[9px] sm:text-[10px]'} text-amber-300">${card.power}</span>` : `<span class="${isLarge ? 'text-xs' : 'text-[8px]'} text-sky-300 font-bold">SPELL</span>`}
+          </div>
+        </div>
+      `;
+      return div;
+    }
+
+    /* =========================================================================
+       7. パック開封システム
+    ========================================================================= */
+    function resetPackStage(silent = false) {
+      if (!silent) SoundFX.click();
+      document.getElementById('pack-buy-stage').classList.remove('hidden');
+      document.getElementById('pack-result-stage').classList.add('hidden');
+    }
+
+    function rollSingleCard() {
+      const r = Math.random();
+      let poolRarity = 'C';
+      if (r < 0.11) poolRarity = 'SR';
+      else if (r < 0.28) poolRarity = 'VR';
+      else if (r < 0.58) poolRarity = 'R';
+      const pool = ALL_CARD_IDS.filter(id => CARDS_DB[id].rarity === poolRarity);
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function buyAndOpenPack(count) {
+      const price = 150 * count;
+      if (userData.gold < price) {
+        SoundFX.error();
+        showToast(`ゴールドが足りません！（必要: ${price}G）`, 'error');
+        return;
+      }
+      userData.gold -= price;
+      const pulled = [];
+      let hasSR = false;
+      for (let p = 0; p < count; p++) {
+        for (let i = 0; i < 5; i++) {
+          const cid = rollSingleCard();
+          pulled.push(cid);
+          if (CARDS_DB[cid].rarity === 'SR') hasSR = true;
+          userData.collection[cid] = Math.min(99, (userData.collection[cid] || 0) + 1);
+        }
+      }
+      saveUserData();
+      SoundFX.packOpen(hasSR);
+
+      document.getElementById('pack-buy-stage').classList.add('hidden');
+      document.getElementById('pack-result-stage').classList.remove('hidden');
+      document.getElementById('pack-result-title').textContent = hasSR ? '⚡ SUPER RARE GET!! ⚡' : `${count} PACK OPENED!`;
+
+      const grid = document.getElementById('pack-cards-grid');
+      grid.innerHTML = '';
+      pulled.forEach((cid, idx) => {
+        const card = CARDS_DB[cid];
+        const wrap = document.createElement('div');
+        wrap.className = 'flex flex-col items-center gap-1 cursor-pointer transition hover:scale-105';
+        wrap.style.opacity = '0';
+        wrap.style.transform = 'scale(0.6) translateY(20px)';
+        const el = createCardElement(card, 'hand', { showGlow: true });
+        wrap.appendChild(el);
+        const badge = document.createElement('span');
+        badge.className = 'text-[10px] font-bold text-slate-300';
+        badge.textContent = `所持:${userData.collection[cid]}`;
+        wrap.appendChild(badge);
+        wrap.onclick = () => {
+          SoundFX.click();
+          showCardDetailModal(card);
+        };
+        grid.appendChild(wrap);
+
+        // 順番にポップイン演出
+        setTimeout(() => {
+          wrap.style.transition = 'all 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2)';
+          wrap.style.opacity = '1';
+          wrap.style.transform = 'scale(1) translateY(0)';
+          if (card.rarity === 'SR') {
+            SoundFX.effect();
+            spawnShardsAtElement(wrap, '#facc15', 14);
+          }
+        }, idx * 70);
+      });
+    }
+
+    function showCardDetailModal(card) {
+      const cardEl = createCardElement(card, 'large', { showGlow: true });
+      const wrap = document.createElement('div');
+      wrap.className = 'flex flex-col items-center gap-3';
+      wrap.appendChild(cardEl);
+      const p = document.createElement('div');
+      p.className = 'w-full bg-slate-950/90 border border-slate-700 rounded-xl p-3 text-xs text-slate-200 whitespace-pre-line';
+      p.textContent = card.desc;
+      wrap.appendChild(p);
+      openGenericModal(card.name, '', [{ label: '閉じる', onClick: closeGenericModal }]);
+      document.getElementById('modal-body').innerHTML = '';
+      document.getElementById('modal-body').appendChild(wrap);
+    }
+
+    /* =========================================================================
+       8. デッキ編成・改造システム
+    ========================================================================= */
+    function setDeckFilter(civ) {
+      SoundFX.click();
+      deckFilter = civ;
+      document.querySelectorAll('.filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === civ;
+        btn.classList.toggle('bg-sky-600', active);
+        btn.classList.toggle('text-white', active);
+        btn.classList.toggle('border-sky-300', active);
+        btn.classList.toggle('bg-slate-800', !active);
+      });
+      renderDeckBuilder();
+    }
+
+    function getDeckCountOf(cardId) {
+      return userData.deck.filter(id => id === cardId).length;
+    }
+
+    function addCardToDeck(cardId) {
+      const owned = userData.collection[cardId] || 0;
+      const inDeck = getDeckCountOf(cardId);
+      if (userData.deck.length >= 40) {
+        SoundFX.error();
+        showToast('デッキは最大40枚です！先にカードを外してください', 'warn');
+        return;
+      }
+      if (inDeck >= 4) {
+        SoundFX.error();
+        showToast('同名カードは4枚までです', 'warn');
+        return;
+      }
+      if (inDeck >= owned) {
+        SoundFX.error();
+        showToast('所持枚数が足りません！パックで引こう', 'warn');
+        return;
+      }
+      SoundFX.click();
+      userData.deck.push(cardId);
+      saveUserData();
+      renderDeckBuilder();
+    }
+
+    function removeCardFromDeck(cardId) {
+      const idx = userData.deck.indexOf(cardId);
+      if (idx !== -1) {
+        SoundFX.cancel();
+        userData.deck.splice(idx, 1);
+        saveUserData();
+        renderDeckBuilder();
+      }
+    }
+
+    function clearDeck() {
+      SoundFX.cancel();
+      userData.deck = [];
+      saveUserData();
+      renderDeckBuilder();
+    }
+
+    function resetToStarterDeck() {
+      SoundFX.click();
+      // 初期デッキに必要な枚数は最低保証
+      STARTER_DECK.forEach(id => {
+        const need = STARTER_DECK.filter(x => x === id).length;
+        userData.collection[id] = Math.max(userData.collection[id] || 0, need);
+      });
+      userData.deck = [...STARTER_DECK];
+      saveUserData();
+      renderDeckBuilder();
+      showToast('初期40枚デッキに戻しました', 'success');
+    }
+
+    function autoFillDeck() {
+      SoundFX.effect();
+      const sorted = [...ALL_CARD_IDS].sort((a, b) => {
+        const rScore = { SR: 4, VR: 3, R: 2, C: 1 };
+        return rScore[CARDS_DB[b].rarity] - rScore[CARDS_DB[a].rarity];
+      });
+      for (const cid of sorted) {
+        if (userData.deck.length >= 40) break;
+        const owned = userData.collection[cid] || 0;
+        let inDeck = getDeckCountOf(cid);
+        while (userData.deck.length < 40 && inDeck < Math.min(4, owned)) {
+          userData.deck.push(cid);
+          inDeck++;
+        }
+      }
+      saveUserData();
+      renderDeckBuilder();
+      showToast('所持カードから自動で40枚まで補充しました', 'success');
+    }
+
+    function renderDeckBuilder() {
+      const countBadge = document.getElementById('deck-count-badge');
+      const len = userData.deck.length;
+      countBadge.textContent = `${len} / 40 枚`;
+      countBadge.className = len === 40
+        ? 'font-cyber font-bold text-xs sm:text-sm px-3 py-1 rounded-xl bg-emerald-950 border border-emerald-400 text-emerald-300'
+        : 'font-cyber font-bold text-xs sm:text-sm px-3 py-1 rounded-xl bg-amber-950 border border-amber-400 text-amber-300';
+
+      // マナカーブ描画
+      const curveEl = document.getElementById('deck-mana-curve');
+      const buckets = [0, 0, 0, 0, 0, 0, 0]; // 1..7+
+      userData.deck.forEach(id => {
+        const c = Math.min(7, CARDS_DB[id].cost);
+        buckets[c - 1]++;
+      });
+      const maxB = Math.max(1, ...buckets);
+      curveEl.innerHTML = buckets.map((cnt, i) => `
+        <div class="flex flex-col items-center justify-end h-full w-4">
+          <div class="w-3 bg-sky-400 rounded-t-sm transition-all" style="height:${Math.round((cnt / maxB) * 22)}px"></div>
+          <span class="text-[8px] font-cyber text-slate-400 leading-none mt-0.5">${i === 6 ? '7+' : i + 1}</span>
+        </div>
+      `).join('');
+
+      // 所持カード一覧
+      const colGrid = document.getElementById('collection-grid');
+      colGrid.innerHTML = '';
+      const filteredIds = ALL_CARD_IDS
+        .filter(id => deckFilter === 'all' || CARDS_DB[id].civ === deckFilter)
+        .sort((a, b) => CARDS_DB[a].cost - CARDS_DB[b].cost);
+
+      filteredIds.forEach(cid => {
+        const card = CARDS_DB[cid];
+        const owned = userData.collection[cid] || 0;
+        const inDeck = getDeckCountOf(cid);
+
+        const item = document.createElement('div');
+        item.className = `flex flex-col gap-1 p-1 rounded-xl bg-slate-950/80 border border-slate-800 ${owned === 0 ? 'opacity-40 grayscale' : 'hover:border-sky-400 cursor-pointer'}`;
+        const cardEl = createCardElement(card, 'mini');
+        item.appendChild(cardEl);
+
+        const foot = document.createElement('div');
+        foot.className = 'flex items-center justify-between px-1 text-[10px] font-bold';
+        foot.innerHTML = `
+          <span class="text-slate-300">持:${owned}</span>
+          <span class="${inDeck > 0 ? 'text-emerald-400' : 'text-slate-500'}">入:${inDeck}/4</span>
+        `;
+        item.appendChild(foot);
+
+        const btns = document.createElement('div');
+        btns.className = 'flex gap-1';
+        const infoBtn = document.createElement('button');
+        infoBtn.className = 'flex-1 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[9px] text-sky-300 font-bold';
+        infoBtn.textContent = '詳細';
+        infoBtn.onclick = (e) => { e.stopPropagation(); SoundFX.click(); showCardDetailModal(card); };
+
+        const addBtn = document.createElement('button');
+        addBtn.className = 'flex-1 py-0.5 rounded bg-emerald-700 hover:bg-emerald-600 text-[9px] text-white font-bold';
+        addBtn.textContent = '＋追加';
+        addBtn.onclick = (e) => { e.stopPropagation(); addCardToDeck(cid); };
+
+        btns.appendChild(infoBtn);
+        btns.appendChild(addBtn);
+        item.appendChild(btns);
+
+        item.onclick = () => { if (owned > 0) addCardToDeck(cid); };
+        colGrid.appendChild(item);
+      });
+
+      // 現在のデッキリスト（同名まとめ表示）
+      const listEl = document.getElementById('current-deck-list');
+      listEl.innerHTML = '';
+      const grouped = {};
+      userData.deck.forEach(id => { grouped[id] = (grouped[id] || 0) + 1; });
+      const uniqueIds = Object.keys(grouped).sort((a, b) => CARDS_DB[a].cost - CARDS_DB[b].cost);
+
+      if (uniqueIds.length === 0) {
+        listEl.innerHTML = '<div class="text-center text-xs text-slate-500 py-8">左のカード一覧からカードを追加しよう</div>';
+        return;
+      }
+
+      uniqueIds.forEach(cid => {
+        const card = CARDS_DB[cid];
+        const qty = grouped[cid];
+        const civColor = CIV_META[card.civ].color;
+
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-xl bg-slate-950/90 border border-slate-800 hover:border-rose-400/70 cursor-pointer transition';
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <span class="w-6 h-6 rounded-full flex items-center justify-center font-cyber font-black text-xs text-slate-950 shrink-0" style="background:${civColor}">${card.cost}</span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-white truncate">${card.name}</div>
+              <div class="text-[10px] text-slate-400">${card.type === 'creature' ? 'PW ' + card.power : '呪文'} ${card.st ? '⚡ST' : ''}</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <span class="font-cyber font-black text-xs text-emerald-300">×${qty}</span>
+            <button class="w-6 h-6 rounded-lg bg-rose-900/80 hover:bg-rose-700 text-white text-xs font-bold">－</button>
+          </div>
+        `;
+        row.onclick = () => removeCardFromDeck(cid);
+        listEl.appendChild(row);
+      });
+    }
+
+    /* =========================================================================
+       9. バトルエンジン（デュエマ本格ルール・非同期アニメーション制御）
+    ========================================================================= */
+    let G = null; // 現在のバトル状態
+    let uidCounter = 1;
+    let isBusy = false; // アニメーション・AI処理ロック
+    let busyDepth = 0; // ネストした非同期処理のロックカウンタ
+    let targetSelectResolve = null; // 対象選択待ち用Promiseコールバック
+
+    // 非同期ロック管理（入れ子やエラーでボタンが押せなくなるのを防止）
+    function lockBusy() {
+      busyDepth++;
+      isBusy = true;
+    }
+
+    function unlockBusy() {
+      busyDepth = Math.max(0, busyDepth - 1);
+      isBusy = busyDepth > 0;
+    }
+
+    function resetBusy() {
+      busyDepth = 0;
+      isBusy = false;
+    }
+
+    // 左上カード説明パネルを表示（ホバー・タップ・カード使用時に更新）
+    function showBattleCardInfo(card, note = '') {
+      if (!card || !G) return;
+      const panel = document.getElementById('battle-card-info-panel');
+      const box = document.getElementById('battle-card-info-box');
+      if (!panel || !box) return;
+
+      const civ = CIV_META[card.civ];
+      box.style.borderColor = civ.color;
+
+      const costEl = document.getElementById('info-card-cost');
+      costEl.textContent = card.cost;
+      costEl.style.backgroundColor = civ.color;
+
+      document.getElementById('info-card-name').textContent = card.name;
+      const typeLabel = card.type === 'creature' ? `クリーチャー / PW ${card.power}` : '呪文';
+      document.getElementById('info-card-meta').textContent = `${civ.symbol}${civ.name}文明 ・ ${typeLabel} ・ ${card.rarity}`;
+
+      const tags = [];
+      if (card.st) tags.push('<span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-[9px]">S・トリガー</span>');
+      if (card.blocker) tags.push('<span class="badge-blocker px-1.5 py-0.5 rounded text-white font-black text-[9px]">ブロッカー</span>');
+      if (card.speedAttacker) tags.push('<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-black text-[9px]">SA</span>');
+      if (card.wBreaker) tags.push('<span class="px-1.5 py-0.5 rounded bg-orange-500 text-white font-black text-[9px]">W・ブレイカー</span>');
+      if (card.slayer) tags.push('<span class="px-1.5 py-0.5 rounded bg-purple-600 text-white font-black text-[9px]">スレイヤー</span>');
+      if (card.unblockable) tags.push('<span class="px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950 font-black text-[9px]">ブロックされない</span>');
+      if (card.cantAttackPlayer) tags.push('<span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 font-bold text-[9px]">攻撃不可(相手)</span>');
+      document.getElementById('info-card-tags').innerHTML = tags.join('');
+
+      document.getElementById('info-card-desc').textContent = card.desc;
+
+      const noteEl = document.getElementById('info-card-note');
+      if (note) {
+        noteEl.textContent = note;
+        noteEl.classList.remove('hidden');
+      } else {
+        noteEl.textContent = '';
+        noteEl.classList.add('hidden');
+      }
+
+      panel.classList.remove('hidden');
+      panel.classList.remove('card-info-pop');
+      void panel.offsetWidth;
+      panel.classList.add('card-info-pop');
+    }
+
+    function hideBattleCardInfo() {
+      const panel = document.getElementById('battle-card-info-panel');
+      if (panel) panel.classList.add('hidden');
+    }
+
+    function cancelTargetSelection() {
+      if (!targetSelectResolve) return;
+      SoundFX.cancel();
+      const resolver = targetSelectResolve.resolve;
+      targetSelectResolve = null;
+      renderBattle();
+      resolver(null);
+    }
+
+    function wait(ms) {
+      return new Promise(res => setTimeout(res, ms));
+    }
+
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function createInstance(cardId) {
+      return {
+        uid: 'c_' + (uidCounter++),
+        cardId,
+        card: CARDS_DB[cardId],
+        tapped: false,
+        summoningSick: true
+      };
+    }
+
+    function startBattle() {
+      if (userData.deck.length !== 40) {
+        SoundFX.error();
+        showToast(`デッキが${userData.deck.length}枚です！40枚に編成してください`, 'error');
+        return;
+      }
+      SoundFX.init();
+      SoundFX.turnStart();
+      openScreen('battle');
+
+      const preset = CPU_PRESETS[selectedDifficulty];
+      const pDeck = shuffle(userData.deck).map(createInstance);
+      const eDeck = shuffle(preset.deck).map(createInstance);
+
+      G = {
+        turn: 1,
+        active: 'player', // 'player' | 'enemy'
+        over: false,
+        difficulty: selectedDifficulty,
+        reward: preset.reward,
+        enemyName: preset.name,
+        player: {
+          deck: pDeck,
+          hand: [],
+          shields: [],
+          battle: [],
+          mana: [],
+          grave: [],
+          manaChargedThisTurn: false
+        },
+        enemy: {
+          deck: eDeck,
+          hand: [],
+          shields: [],
+          battle: [],
+          mana: [],
+          grave: [],
+          manaChargedThisTurn: false
+        }
+      };
+
+      // デュエマ初期セットアップ：シールド5枚＋初期手札5枚
+      for (let i = 0; i < 5; i++) {
+        G.player.shields.push(G.player.deck.pop());
+        G.enemy.shields.push(G.enemy.deck.pop());
+      }
+      for (let i = 0; i < 5; i++) {
+        G.player.hand.push(G.player.deck.pop());
+        G.enemy.hand.push(G.enemy.deck.pop());
+      }
+
+      document.getElementById('enemy-name').textContent = G.enemyName;
+      resetBusy();
+      targetSelectResolve = null;
+      dragState = null;
+      cancelHandDrag();
+      hideBattleCardInfo();
+      renderBattle();
+      beginTurn('player');
+    }
+
+    // 使用可能マナ（アンタップマナ枚数）
+    function getAvailableMana(side) {
+      return G[side].mana.filter(m => !m.tapped).length;
+    }
+
+    // マナゾーンにある文明一覧
+    function getManaCivs(side) {
+      const set = new Set();
+      G[side].mana.forEach(m => set.add(m.card.civ));
+      return set;
+    }
+
+    // カードが使用可能かチェック（コスト支払い可能 ＆ マナゾーンにその文明が存在する）
+    function canPlayCard(side, card) {
+      if (card.type === 'creature' && G[side].battle.length >= 7) return false;
+      const avail = getAvailableMana(side);
+      const civs = getManaCivs(side);
+      return avail >= card.cost && civs.has(card.civ);
+    }
+
+    // コスト分のマナをタップ（指定文明を優先して1枚含めつつアンタップマナから消費）
+    function payManaCost(side, card) {
+      let need = card.cost;
+      const untapped = G[side].mana.filter(m => !m.tapped);
+      // まず同文明を1枚タップ
+      const sameIdx = untapped.findIndex(m => m.card.civ === card.civ);
+      if (sameIdx !== -1 && need > 0) {
+        untapped[sameIdx].tapped = true;
+        untapped.splice(sameIdx, 1);
+        need--;
+      }
+      for (let i = 0; i < need && i < untapped.length; i++) {
+        untapped[i].tapped = true;
+      }
+    }
+
+    // ターン開始処理
+    async function beginTurn(side) {
+      if (!G || G.over) return;
+      lockBusy();
+      let shouldRunAI = false;
+      try {
+        G.active = side;
+        const st = G[side];
+        st.manaChargedThisTurn = false;
+
+        // アンタップフェイズ
+        st.mana.forEach(m => m.tapped = false);
+        st.battle.forEach(c => {
+          c.tapped = false;
+          c.summoningSick = false;
+        });
+
+        renderBattle();
+        await showTurnBanner(side === 'player' ? 'YOUR TURN' : `${G.enemyName} TURN`, `TURN ${G.turn}`, side === 'player');
+
+        // ドローフェイズ（先攻1ターン目はドロー無しが本家ルール）
+        if (!(G.turn === 1 && side === 'player')) {
+          await drawCards(side, 1);
+        }
+        if (G.over) return;
+
+        if (side === 'enemy') {
+          shouldRunAI = true;
+        } else {
+          setHint('手札をマナ円へドラッグでチャージ／場へドラッグで召喚・詠唱！クリーチャーを引っ張ってアタック！');
+        }
+      } catch (err) {
+        console.error('beginTurn error:', err);
+      } finally {
+        unlockBusy();
+        renderBattle();
+      }
+
+      if (shouldRunAI && !G.over) {
+        await runEnemyAI();
+      }
+    }
+
+    async function drawCards(side, count, opts = {}) {
+      const fromAbility = !!opts.fromAbility;
+      for (let i = 0; i < count; i++) {
+        if (G[side].deck.length === 0) {
+          endGame(side === 'enemy', '山札切れ（ライブラリアウト）');
+          return;
+        }
+        const drawn = G[side].deck.pop();
+        const toGrave = G[side].hand.length >= 10;
+        const targetZone = toGrave ? 'grave' : 'hand';
+
+        renderBattle();
+        await animateCardFromDeckToZone(side, targetZone, drawn.card, {
+          faceUp: side === 'player' || toGrave,
+          duration: fromAbility ? 460 : 320,
+          suckSpin: toGrave
+        });
+
+        if (!toGrave) {
+          G[side].hand.push(drawn);
+        } else {
+          G[side].grave.push(drawn);
+        }
+        renderBattle();
+        await wait(fromAbility ? 120 : 80);
+      }
+    }
+
+    function setHint(text) {
+      const el = document.getElementById('battle-hint-bar');
+      if (el) el.textContent = text;
+    }
+
+    async function showTurnBanner(title, sub, isPlayer) {
+      SoundFX.turnStart();
+      const wrap = document.getElementById('turn-banner');
+      const inner = document.getElementById('turn-banner-inner');
+      document.getElementById('turn-banner-text').textContent = title;
+      document.getElementById('turn-banner-sub').textContent = sub;
+      inner.className = isPlayer
+        ? 'px-10 py-3 rounded-xl border-y-2 border-sky-200 bg-gradient-to-r from-transparent via-blue-700/95 to-transparent shadow-2xl text-center'
+        : 'px-10 py-3 rounded-xl border-y-2 border-rose-200 bg-gradient-to-r from-transparent via-rose-800/95 to-transparent shadow-2xl text-center';
+      wrap.classList.remove('hidden');
+      wrap.classList.remove('turn-banner-anim');
+      void wrap.offsetWidth;
+      wrap.classList.add('turn-banner-anim');
+      await wait(1100);
+      wrap.classList.add('hidden');
+    }
+
+    /* =========================================================================
+       10. 中央カード大表示・マナ吸い込み・破壊・バウンス・S.Tカットイン演出
+    ========================================================================= */
+    // 中央にカードを大きく表示（アクション演出）
+    async function showCenterShowcase(card, bannerText = 'CARD PLAYED', duration = 680) {
+      showBattleCardInfo(card);
+      const overlay = document.getElementById('center-showcase');
+      const wrap = document.getElementById('showcase-card-wrap');
+      const slot = document.getElementById('showcase-card-slot');
+      const banner = document.getElementById('showcase-banner');
+
+      banner.textContent = bannerText;
+      slot.innerHTML = '';
+      slot.appendChild(createCardElement(card, 'large', { showGlow: true }));
+
+      wrap.style.transition = '';
+      wrap.style.transform = 'translate(-50%, -50%) scale(1)';
+      wrap.style.opacity = '1';
+      wrap.style.left = '50%';
+      wrap.style.top = '50%';
+
+      overlay.classList.remove('hidden');
+      wrap.classList.remove('anim-center-pop');
+      void wrap.offsetWidth;
+      wrap.classList.add('anim-center-pop');
+
+      // 中心波動リング
+      spawnRippleAtPoint(window.innerWidth / 2, window.innerHeight / 2, CIV_META[card.civ].color);
+      await wait(duration);
+      overlay.classList.add('hidden');
+    }
+
+    // マナゾーンに置く時：中央に大きくカード表示 → 左下マナ円へ吸い込まれるアニメーション！
+    async function animateChargeToMana(side, card) {
+      showBattleCardInfo(card);
+      const overlay = document.getElementById('center-showcase');
+      const wrap = document.getElementById('showcase-card-wrap');
+      const slot = document.getElementById('showcase-card-slot');
+      const banner = document.getElementById('showcase-banner');
+
+      banner.textContent = 'MANA CHARGE';
+      slot.innerHTML = '';
+      slot.appendChild(createCardElement(card, 'large', { showGlow: true }));
+
+      // まず中央に大きく出現
+      wrap.style.transition = 'none';
+      wrap.style.left = '50%';
+      wrap.style.top = '50%';
+      wrap.style.transform = 'translate(-50%, -50%) scale(1)';
+      wrap.style.opacity = '1';
+
+      overlay.classList.remove('hidden');
+      wrap.classList.remove('anim-center-pop');
+      void wrap.offsetWidth;
+      wrap.classList.add('anim-center-pop');
+
+      SoundFX.click();
+      await wait(440);
+
+      // マナ円の座標を取得して吸い込まれるアニメーション
+      const orbEl = side === 'player'
+        ? document.getElementById('player-mana-orb')
+        : document.getElementById('enemy-mana-orb');
+      const rect = orbEl ? orbEl.getBoundingClientRect() : { left: 60, top: window.innerHeight - 60, width: 80, height: 80 };
+      const targetX = rect.left + rect.width / 2;
+      const targetY = rect.top + rect.height / 2;
+
+      SoundFX.manaSuck();
+      wrap.classList.remove('anim-center-pop');
+      wrap.style.transition = 'all 0.42s cubic-bezier(0.55, 0.05, 0.65, 0.25)';
+      wrap.style.left = `${targetX}px`;
+      wrap.style.top = `${targetY}px`;
+      wrap.style.transform = 'translate(-50%, -50%) scale(0.12) rotate(-240deg)';
+      wrap.style.opacity = '0.2';
+
+      await wait(430);
+      overlay.classList.add('hidden');
+
+      // マナ円フラッシュ＆パーティクル
+      if (orbEl) {
+        orbEl.classList.remove('mana-flash');
+        void orbEl.offsetWidth;
+        orbEl.classList.add('mana-flash');
+        spawnShardsAtPoint(targetX, targetY, CIV_META[card.civ].color, 10);
+      }
+    }
+
+    // 裏向きカード要素（山札→シールド追加や相手ドローの飛行演出用）
+    function createCardBackElement() {
+      const div = document.createElement('div');
+      div.className = 'card-back-duel w-[68px] h-[98px] sm:w-[82px] sm:h-[118px]';
+      div.innerHTML = `<span class="font-cyber font-black text-sm text-amber-300 drop-shadow">DM</span>`;
+      return div;
+    }
+
+    // 山札や各ゾーンの画面上中心座標を取得
+    function getZoneAnchorElement(side, zone) {
+      if (zone === 'deck') {
+        return document.getElementById(side === 'player' ? 'player-deck-zone' : 'enemy-deck-zone');
+      }
+      if (zone === 'mana') {
+        return document.getElementById(side === 'player' ? 'player-mana-orb' : 'enemy-mana-orb');
+      }
+      if (zone === 'shield') {
+        return document.getElementById(side === 'player' ? 'player-shield-zone' : 'enemy-shield-zone');
+      }
+      if (zone === 'grave') {
+        return document.getElementById(side === 'player' ? 'player-grave-zone' : 'enemy-grave-zone');
+      }
+      if (zone === 'hand') {
+        return document.getElementById(side === 'player' ? 'player-hand-zone' : 'enemy-player-box');
+      }
+      return null;
+    }
+
+    // 山札から指定ゾーン（マナ・シールド・手札・墓地）へ吸い込まれるアニメーション
+    async function animateCardFromDeckToZone(side, targetZone, card, options = {}) {
+      const {
+        faceUp = true,
+        duration = 560,
+        suckSpin = true
+      } = options;
+
+      const deckEl = getZoneAnchorElement(side, 'deck');
+      const targetEl = getZoneAnchorElement(side, targetZone);
+
+      const dRect = deckEl
+        ? deckEl.getBoundingClientRect()
+        : { left: side === 'player' ? window.innerWidth - 50 : 100, top: side === 'player' ? window.innerHeight * 0.58 : 32, width: 48, height: 48 };
+      const tRect = targetEl
+        ? targetEl.getBoundingClientRect()
+        : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 64, height: 64 };
+
+      const sx = dRect.left + dRect.width / 2;
+      const sy = dRect.top + dRect.height / 2;
+      const tx = tRect.left + tRect.width / 2;
+      const ty = tRect.top + tRect.height / 2;
+
+      // 弧を描くための中間経由座標
+      const arcLift = side === 'player' ? -72 : 68;
+      const mx = (sx + tx) / 2;
+      const my = (sy + ty) / 2 + arcLift;
+
+      // 山札発光演出
+      if (deckEl) {
+        deckEl.classList.remove('deck-flash');
+        void deckEl.offsetWidth;
+        deckEl.classList.add('deck-flash');
+      }
+
+      const fxColor = targetZone === 'shield'
+        ? '#facc15'
+        : (card ? CIV_META[card.civ].color : '#38bdf8');
+
+      spawnRippleAtPoint(sx, sy, fxColor);
+
+      // ゾーン別の効果音
+      if (targetZone === 'mana') SoundFX.manaSuck();
+      else if (targetZone === 'shield') SoundFX.deckToShield();
+      else SoundFX.draw();
+
+      // 飛行するカード要素を生成
+      const flyer = document.createElement('div');
+      flyer.className = 'flying-card-fx';
+      flyer.style.filter = `drop-shadow(0 0 18px ${fxColor})`;
+      const cardNode = faceUp && card
+        ? createCardElement(card, 'hand', { showGlow: true })
+        : createCardBackElement();
+      flyer.appendChild(cardNode);
+      document.body.appendChild(flyer);
+
+      try {
+        const endRotate = suckSpin ? (side === 'player' ? -240 : 240) : (side === 'player' ? -14 : 14);
+        const endScale = targetZone === 'hand' ? 0.65 : 0.12;
+        const midScale = targetZone === 'mana' ? 1.08 : 0.94;
+
+        const keyframes = [
+          {
+            transform: `translate(${sx}px, ${sy}px) translate(-50%, -50%) scale(0.24) rotate(0deg)`,
+            opacity: 0.75,
+            offset: 0
+          },
+          {
+            transform: `translate(${mx}px, ${my}px) translate(-50%, -50%) scale(${midScale}) rotate(${side === 'player' ? -12 : 12}deg)`,
+            opacity: 1,
+            offset: 0.42
+          },
+          {
+            transform: `translate(${tx}px, ${ty}px) translate(-50%, -50%) scale(${endScale}) rotate(${endRotate}deg)`,
+            opacity: targetZone === 'hand' ? 0.35 : 0.15,
+            offset: 1
+          }
+        ];
+
+        if (typeof flyer.animate === 'function') {
+          const anim = flyer.animate(keyframes, {
+            duration,
+            easing: 'cubic-bezier(0.32, 0.08, 0.28, 1)',
+            fill: 'forwards'
+          });
+          await anim.finished.catch(() => {});
+        } else {
+          await wait(duration);
+        }
+
+        // 着弾時の吸い込みフラッシュ＆パーティクル演出
+        if (targetZone === 'mana' && targetEl) {
+          targetEl.classList.remove('mana-flash');
+          void targetEl.offsetWidth;
+          targetEl.classList.add('mana-flash');
+          spawnShardsAtPoint(tx, ty, fxColor, 12);
+          spawnRippleAtPoint(tx, ty, fxColor);
+        } else if (targetZone === 'shield') {
+          spawnShardsAtPoint(tx, ty, '#facc15', 14);
+          spawnRippleAtPoint(tx, ty, '#facc15');
+        } else if (targetZone === 'grave') {
+          spawnShardsAtPoint(tx, ty, '#a855f7', 10);
+        } else if (targetZone === 'hand') {
+          spawnShardsAtPoint(tx, ty, fxColor, 6);
+        }
+      } finally {
+        flyer.remove();
+      }
+    }
+
+    // S・トリガー かっこいいカットインアニメーション
+    async function playShieldTriggerCutin(side, card) {
+      showBattleCardInfo(card);
+      SoundFX.shieldTrigger();
+      const overlay = document.getElementById('st-cutin-overlay');
+      const cardSlot = document.getElementById('st-cutin-card');
+      const ownerEl = document.getElementById('st-cutin-owner');
+      ownerEl.textContent = side === 'player' ? `YOUR SHIELD TRIGGER — ${card.name}!!` : `ENEMY SHIELD TRIGGER — ${card.name}!!`;
+
+      cardSlot.innerHTML = '';
+      cardSlot.appendChild(createCardElement(card, 'hand', { showGlow: true }));
+
+      overlay.classList.remove('hidden');
+      // アニメーション再トリガー
+      overlay.querySelectorAll('.st-band, .st-title, .st-card-art').forEach(el => {
+        el.style.animation = 'none';
+        void el.offsetWidth;
+        el.style.animation = '';
+      });
+
+      spawnShardsAtPoint(window.innerWidth / 2, window.innerHeight / 2, '#facc15', 20);
+      await wait(1480);
+      overlay.classList.add('hidden');
+    }
+
+    // 波動リングエフェクト
+    function spawnRippleAtPoint(x, y, color = '#38bdf8') {
+      const el = document.createElement('div');
+      el.className = 'fx-ripple';
+      el.style.left = `${x}px`;
+      el.style.top = `${y}px`;
+      el.style.width = '80px';
+      el.style.height = '80px';
+      el.style.border = `5px solid ${color}`;
+      el.style.boxShadow = `0 0 24px ${color}`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 700);
+    }
+
+    // 破片パーティクルエフェクト
+    function spawnShardsAtPoint(x, y, color = '#38bdf8', count = 12) {
+      for (let i = 0; i < count; i++) {
+        const s = document.createElement('div');
+        s.className = 'fx-shard';
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.5;
+        const dist = 45 + Math.random() * 90;
+        s.style.left = `${x}px`;
+        s.style.top = `${y}px`;
+        s.style.width = `${6 + Math.random() * 8}px`;
+        s.style.height = `${6 + Math.random() * 8}px`;
+        s.style.background = color;
+        s.style.boxShadow = `0 0 10px ${color}`;
+        s.style.borderRadius = Math.random() > 0.5 ? '2px' : '50%';
+        s.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        s.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+        s.style.setProperty('--rot', `${(Math.random() - 0.5) * 360}deg`);
+        document.body.appendChild(s);
+        setTimeout(() => s.remove(), 650);
+      }
+    }
+
+    function spawnShardsAtElement(el, color, count = 12) {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      spawnShardsAtPoint(r.left + r.width / 2, r.top + r.height / 2, color, count);
+    }
+
+    // 破壊エフェクト（斬撃＆爆炎＋破片）
+    async function playDestroyEffectOnUid(uid) {
+      SoundFX.destroy();
+      const el = document.querySelector(`[data-uid="${uid}"]`);
+      const r = el ? el.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 60, height: 80 };
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+
+      const fx = document.createElement('div');
+      fx.className = 'fx-destroy';
+      fx.style.left = `${cx}px`;
+      fx.style.top = `${cy}px`;
+      fx.innerHTML = `
+        <svg width="110" height="110" viewBox="0 0 100 100">
+          <polygon points="50,2 62,36 98,38 68,58 80,96 50,72 20,96 32,58 2,38 38,36" fill="#ef4444" stroke="#fef08a" stroke-width="3"/>
+          <line x1="12" y1="12" x2="88" y2="88" stroke="#fff" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+      `;
+      document.body.appendChild(fx);
+      spawnShardsAtPoint(cx, cy, '#ef4444', 16);
+      spawnRippleAtPoint(cx, cy, '#f97316');
+      await wait(520);
+      fx.remove();
+    }
+
+    // バウンスエフェクト（水の渦巻き）
+    async function playBounceEffectOnUid(uid) {
+      SoundFX.bounce();
+      const el = document.querySelector(`[data-uid="${uid}"]`);
+      const r = el ? el.getBoundingClientRect() : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 60, height: 80 };
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+
+      const fx = document.createElement('div');
+      fx.className = 'fx-bounce';
+      fx.style.left = `${cx}px`;
+      fx.style.top = `${cy}px`;
+      fx.innerHTML = `
+        <svg width="100" height="100" viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="38" fill="none" stroke="#38bdf8" stroke-width="6" stroke-dasharray="20 10"/>
+          <path d="M50 75 V22 M32 40 L50 20 L68 40" fill="none" stroke="#e0f2fe" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `;
+      document.body.appendChild(fx);
+      spawnShardsAtPoint(cx, cy, '#38bdf8', 12);
+      await wait(550);
+      fx.remove();
+    }
+
+    /* =========================================================================
+       11. カード操作（手札タップ拡大・手札ドラッグ操作・マナチャージ・カード使用）
+    ========================================================================= */
+    // カードがプレイできない理由を返すヘルパー
+    function getUnplayableReason(card) {
+      if (!G) return '';
+      if (canPlayCard('player', card)) return '';
+      const hasCiv = getManaCivs('player').has(card.civ);
+      const avail = getAvailableMana('player');
+      if (card.type === 'creature' && G.player.battle.length >= 7) return '※バトルゾーンが満員（7体）です';
+      if (!hasCiv) return `※マナゾーンに「${CIV_META[card.civ].name}文明」がありません`;
+      if (avail < card.cost) return `※使用可能マナが足りません（必要:${card.cost} / 現在:${avail}）`;
+      return '※現在は使用できません';
+    }
+
+    // 手札カードドラッグ状態（マナチャージ／召喚・詠唱）
+    let handDragState = null;
+
+    function getHandCardNote(card) {
+      if (!G || G.active !== 'player') return '';
+      const reason = getUnplayableReason(card);
+      if (reason) return reason;
+      const playWord = card.type === 'creature' ? '召喚' : '詠唱';
+      return !G.player.manaChargedThisTurn
+        ? `操作：上へドラッグで${playWord} ／ 左下マナ円へドラッグでチャージ`
+        : `操作：上へドラッグで${playWord}`;
+    }
+
+    function startHandCardDrag(e, inst, wrapEl) {
+      if (!G || G.over) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+
+      // タップ時にいつでも左上にカード能力を表示
+      showBattleCardInfo(inst.card, getHandCardNote(inst.card));
+
+      if (isBusy || G.active !== 'player' || targetSelectResolve) return;
+
+      e.preventDefault();
+      cancelHandDrag();
+
+      handDragState = {
+        inst,
+        wrapEl,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        isDragging: false,
+        zone: 'none' // 'none' | 'mana' | 'play'
+      };
+
+      window.addEventListener('pointermove', onHandDragMove);
+      window.addEventListener('pointerup', onHandDragEnd);
+      window.addEventListener('pointercancel', cancelHandDrag);
+    }
+
+    function detectHandDropZone(x, y) {
+      // 1. 左下マナ円周辺（当たり判定を広めに確保）
+      const orbEl = document.getElementById('player-mana-orb');
+      if (orbEl) {
+        const r = orbEl.getBoundingClientRect();
+        const pad = 32;
+        if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) {
+          return 'mana';
+        }
+      }
+      // 2. 手札エリアより上（バトルゾーン・フィールド側）なら召喚／詠唱エリア
+      const handEl = document.getElementById('player-hand-zone');
+      const thresholdY = handEl ? handEl.getBoundingClientRect().top - 8 : window.innerHeight * 0.74;
+      if (y < thresholdY) {
+        return 'play';
+      }
+      return 'none';
+    }
+
+    function updateHandDropHighlights(zone) {
+      if (!handDragState) return;
+      const card = handDragState.inst.card;
+      const canCharge = !G.player.manaChargedThisTurn;
+      const playable = canPlayCard('player', card);
+
+      const orbEl = document.getElementById('player-mana-orb');
+      const bzEl = document.getElementById('player-battle-zone');
+      const badgeEl = document.getElementById('hand-drag-badge');
+
+      // マナ円ハイライト
+      if (orbEl) {
+        orbEl.classList.toggle('mana-drop-active', canCharge);
+        orbEl.classList.toggle('mana-drop-hover', canCharge && zone === 'mana');
+      }
+
+      // バトルゾーンハイライト
+      if (bzEl) {
+        bzEl.classList.toggle('play-drop-active', playable && zone !== 'play');
+        bzEl.classList.toggle('play-drop-hover', playable && zone === 'play');
+        bzEl.classList.toggle('play-drop-invalid', !playable && zone === 'play');
+      }
+
+      // ゴースト上部のアクションバッジ更新
+      if (badgeEl) {
+        if (zone === 'mana') {
+          badgeEl.classList.remove('hidden');
+          if (canCharge) {
+            badgeEl.textContent = '💎 離してマナにチャージ';
+            badgeEl.className = 'mb-1.5 px-3 py-1 rounded-full font-bold text-[11px] sm:text-xs whitespace-nowrap shadow-xl border bg-amber-500/95 border-yellow-200 text-slate-950';
+          } else {
+            badgeEl.textContent = '❌ このターンはチャージ済み';
+            badgeEl.className = 'mb-1.5 px-3 py-1 rounded-full font-bold text-[11px] sm:text-xs whitespace-nowrap shadow-xl border bg-rose-900/95 border-rose-400 text-rose-100';
+          }
+        } else if (zone === 'play') {
+          badgeEl.classList.remove('hidden');
+          if (playable) {
+            badgeEl.textContent = card.type === 'creature' ? `⚔️ 離して召喚 (コスト${card.cost})` : `✨ 離して詠唱 (コスト${card.cost})`;
+            badgeEl.className = 'mb-1.5 px-3 py-1 rounded-full font-bold text-[11px] sm:text-xs whitespace-nowrap shadow-xl border bg-sky-500/95 border-sky-100 text-slate-950';
+          } else {
+            badgeEl.textContent = getUnplayableReason(card).replace(/^※/, '❌ ');
+            badgeEl.className = 'mb-1.5 px-3 py-1 rounded-full font-bold text-[11px] sm:text-xs whitespace-nowrap shadow-xl border bg-rose-900/95 border-rose-400 text-rose-100';
+          }
+        } else {
+          badgeEl.classList.add('hidden');
+        }
+      }
+    }
+
+    function updateHandDragGhostPos(x, y, dx = 0) {
+      const ghost = document.getElementById('hand-drag-ghost');
+      if (!ghost) return;
+      const tilt = Math.max(-14, Math.min(14, dx * 0.7));
+      ghost.style.transform = `translate(${x}px, ${y}px) translate(-50%, -62%) rotate(${tilt}deg) scale(1.12)`;
+    }
+
+    function onHandDragMove(e) {
+      if (!handDragState) return;
+      const dxTotal = e.clientX - handDragState.startX;
+      const dyTotal = e.clientY - handDragState.startY;
+      const dist = Math.hypot(dxTotal, dyTotal);
+
+      // 10px以上動かしたらドラッグ開始
+      if (!handDragState.isDragging) {
+        if (dist < 10) return;
+        handDragState.isDragging = true;
+        SoundFX.dragStart();
+
+        if (handDragState.wrapEl) {
+          handDragState.wrapEl.classList.add('hand-dragging-source');
+        }
+
+        const ghost = document.getElementById('hand-drag-ghost');
+        const slot = document.getElementById('hand-drag-card-slot');
+        if (ghost && slot) {
+          slot.innerHTML = '';
+          slot.appendChild(createCardElement(handDragState.inst.card, 'hand', { showGlow: true }));
+          ghost.classList.remove('hidden');
+        }
+        setHint('左下のマナ円へドロップでチャージ ／ 上のフィールドへドロップで召喚・詠唱！');
+      }
+
+      const stepDx = e.clientX - handDragState.lastX;
+      handDragState.lastX = e.clientX;
+      handDragState.lastY = e.clientY;
+      updateHandDragGhostPos(e.clientX, e.clientY, stepDx);
+
+      const nextZone = detectHandDropZone(e.clientX, e.clientY);
+      if (nextZone !== handDragState.zone) {
+        handDragState.zone = nextZone;
+        if (nextZone !== 'none') SoundFX.click();
+      }
+      updateHandDropHighlights(nextZone);
+    }
+
+    function onHandDragEnd(e) {
+      if (!handDragState) return;
+      const state = handDragState;
+      const dropZone = state.isDragging ? detectHandDropZone(e.clientX, e.clientY) : 'none';
+      cancelHandDrag();
+
+      // 動かさずにタップした場合は中央全体画面を開かず、左上に能力を表示
+      if (!state.isDragging) {
+        SoundFX.click();
+        showBattleCardInfo(state.inst.card, getHandCardNote(state.inst.card));
+        return;
+      }
+
+      const inst = state.inst;
+      if (dropZone === 'mana') {
+        if (!G.player.manaChargedThisTurn) {
+          chargeManaFromHand('player', inst.uid);
+        } else {
+          SoundFX.error();
+          showToast('このターンはすでにマナチャージ済みです', 'warn');
+        }
+      } else if (dropZone === 'play') {
+        if (canPlayCard('player', inst.card)) {
+          playCardFromHand('player', inst.uid);
+        } else {
+          SoundFX.error();
+          showToast(getUnplayableReason(inst.card).replace(/^※/, ''), 'warn');
+        }
+      } else {
+        SoundFX.cancel();
+      }
+    }
+
+    function cancelHandDrag() {
+      window.removeEventListener('pointermove', onHandDragMove);
+      window.removeEventListener('pointerup', onHandDragEnd);
+      window.removeEventListener('pointercancel', cancelHandDrag);
+
+      const ghost = document.getElementById('hand-drag-ghost');
+      if (ghost) ghost.classList.add('hidden');
+      const badge = document.getElementById('hand-drag-badge');
+      if (badge) badge.classList.add('hidden');
+
+      const orbEl = document.getElementById('player-mana-orb');
+      if (orbEl) orbEl.classList.remove('mana-drop-active', 'mana-drop-hover');
+      const bzEl = document.getElementById('player-battle-zone');
+      if (bzEl) bzEl.classList.remove('play-drop-active', 'play-drop-hover', 'play-drop-invalid');
+
+      if (handDragState && handDragState.wrapEl) {
+        handDragState.wrapEl.classList.remove('hand-dragging-source');
+      }
+      if (handDragState && handDragState.isDragging && G && G.active === 'player' && !targetSelectResolve) {
+        setHint('手札をマナ円へドラッグでチャージ／場へドラッグで召喚・詠唱！クリーチャーを引っ張ってアタック！');
+      }
+      handDragState = null;
+    }
+
+    function openHandCardActionModal(inst) {
+      if (isBusy || G.active !== 'player' || G.over) return;
+      SoundFX.click();
+
+      const card = inst.card;
+      const canCharge = !G.player.manaChargedThisTurn;
+      const playable = canPlayCard('player', card);
+
+      const slot = document.getElementById('center-card-slot');
+      slot.innerHTML = '';
+      slot.appendChild(createCardElement(card, 'large', { showGlow: true }));
+
+      const reason = getUnplayableReason(card);
+
+      // カードの説明は左上に表示し、中央モーダルでは不可理由のみ短く表示
+      showBattleCardInfo(card, reason);
+      const desc = document.getElementById('center-card-desc');
+      if (reason) {
+        desc.textContent = reason;
+        desc.classList.remove('hidden');
+      } else {
+        desc.textContent = '';
+        desc.classList.add('hidden');
+      }
+
+      const actions = document.getElementById('center-card-actions');
+      actions.innerHTML = '';
+
+      // プレイボタン
+      const playBtn = document.createElement('button');
+      playBtn.className = 'btn-duel flex-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm text-white';
+      playBtn.textContent = card.type === 'creature' ? `召喚 (コスト${card.cost})` : `詠唱 (コスト${card.cost})`;
+      playBtn.disabled = !playable;
+      playBtn.onclick = () => {
+        closeCenterCardModal();
+        playCardFromHand('player', inst.uid);
+      };
+      actions.appendChild(playBtn);
+
+      // マナチャージボタン
+      const manaBtn = document.createElement('button');
+      manaBtn.className = 'btn-gold flex-1 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm text-white';
+      manaBtn.textContent = canCharge ? 'マナに置く' : 'チャージ済';
+      manaBtn.disabled = !canCharge;
+      manaBtn.onclick = () => {
+        closeCenterCardModal();
+        chargeManaFromHand('player', inst.uid);
+      };
+      actions.appendChild(manaBtn);
+
+      // キャンセルボタン
+      const cancelBtn = document.createElement('button');
+      cancelBtn.className = 'w-full py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-slate-300';
+      cancelBtn.textContent = '閉じる';
+      cancelBtn.onclick = () => { SoundFX.cancel(); closeCenterCardModal(); };
+      actions.appendChild(cancelBtn);
+
+      document.getElementById('center-card-modal').classList.remove('hidden');
+    }
+
+    function closeCenterCardModal() {
+      document.getElementById('center-card-modal').classList.add('hidden');
+    }
+
+    // マナチャージ実行
+    async function chargeManaFromHand(side, uid) {
+      if (!G || G.over) return;
+      const st = G[side];
+      if (st.manaChargedThisTurn) return;
+      const idx = st.hand.findIndex(c => c.uid === uid);
+      if (idx === -1) return;
+
+      lockBusy();
+      try {
+        const [inst] = st.hand.splice(idx, 1);
+        inst.tapped = false;
+        st.manaChargedThisTurn = true;
+        renderBattle();
+
+        await animateChargeToMana(side, inst.card);
+        st.mana.push(inst);
+        renderBattle();
+        showToast(`${side === 'player' ? 'あなた' : G.enemyName}は「${inst.card.name}」をマナにチャージ！`, 'info');
+      } catch (err) {
+        console.error('chargeManaFromHand error:', err);
+      } finally {
+        unlockBusy();
+        renderBattle();
+      }
+    }
+
+    // カード使用（手札からコスト支払い or S・トリガー無料発動）
+    async function playCardFromHand(side, uid, isFreeTrigger = false, triggerInst = null) {
+      if (!G || G.over) return;
+      lockBusy();
+      try {
+        const st = G[side];
+        let inst = triggerInst;
+
+        if (!isFreeTrigger) {
+          const idx = st.hand.findIndex(c => c.uid === uid);
+          if (idx === -1) return;
+          inst = st.hand[idx];
+          if (!canPlayCard(side, inst.card)) {
+            SoundFX.error();
+            return;
+          }
+          payManaCost(side, inst.card);
+          st.hand.splice(idx, 1);
+        }
+
+        showBattleCardInfo(inst.card);
+        renderBattle();
+        SoundFX.summon();
+        const label = isFreeTrigger
+          ? '⚡ SHIELD TRIGGER ACTIVATED!'
+          : (inst.card.type === 'creature' ? 'CREATURE SUMMON!' : 'SPELL CAST!');
+        await showCenterShowcase(inst.card, label, 720);
+
+        if (inst.card.type === 'creature') {
+          inst.tapped = false;
+          inst.summoningSick = !inst.card.speedAttacker;
+          if (st.battle.length < 7) {
+            st.battle.push(inst);
+          } else {
+            st.grave.push(inst);
+          }
+          renderBattle();
+          await wait(180);
+          // 登場時効果
+          if (inst.card.onPlay) {
+            await executeCardEffect(side, inst.card);
+          }
+        } else {
+          // 呪文効果発動後、墓地へ
+          if (inst.card.onPlay) {
+            await executeCardEffect(side, inst.card);
+          }
+          st.grave.push(inst);
+          renderBattle();
+        }
+      } catch (err) {
+        console.error('playCardFromHand error:', err);
+      } finally {
+        unlockBusy();
+        renderBattle();
+      }
+    }
+
+    // クリーチャー破壊共通処理（アニメーション＋墓地移動）
+    async function destroyCreature(side, uid) {
+      const idx = G[side].battle.findIndex(c => c.uid === uid);
+      if (idx === -1) return;
+      const inst = G[side].battle[idx];
+      await playDestroyEffectOnUid(uid);
+      G[side].battle.splice(idx, 1);
+      inst.tapped = false;
+      G[side].grave.push(inst);
+      renderBattle();
+      showToast(`💥 「${inst.card.name}」が破壊された！`, 'error');
+    }
+
+    // 効果の対象クリーチャー選択（プレイヤーは場をクリック、CPUはパワー最大を自動選択）
+    function selectTargetCreature(side, candidates, promptText) {
+      if (!candidates || candidates.length === 0) {
+        showToast('対象にできるクリーチャーがいません', 'info');
+        return Promise.resolve(null);
+      }
+      if (side === 'enemy') {
+        const sorted = [...candidates].sort((a, b) => b.card.power - a.card.power);
+        return Promise.resolve(sorted[0]);
+      }
+      return new Promise(resolve => {
+        SoundFX.effect();
+        setHint(promptText || '対象のクリーチャーを選んでください');
+        targetSelectResolve = {
+          ids: new Set(candidates.map(c => c.uid)),
+          resolve: (chosen) => {
+            targetSelectResolve = null;
+            setHint('手札をマナ円へドラッグでチャージ／場へドラッグで召喚・詠唱！クリーチャーを引っ張ってアタック！');
+            renderBattle();
+            resolve(chosen);
+          }
+        };
+        renderBattle();
+      });
+    }
+
+    // マナブースト処理（山札上からマナゾーンへ吸い込まれるアニメーション付き）
+    async function boostManaFromDeck(side, count) {
+      const st = G[side];
+      let boosted = 0;
+      for (let i = 0; i < count; i++) {
+        if (st.deck.length === 0) break;
+        const top = st.deck.pop();
+        top.tapped = false;
+        renderBattle();
+
+        // 山札からカードが飛び出してマナ円へ回転しながら吸い込まれる
+        await animateCardFromDeckToZone(side, 'mana', top.card, {
+          faceUp: true,
+          duration: 600,
+          suckSpin: true
+        });
+
+        st.mana.push(top);
+        boosted++;
+        renderBattle();
+        await wait(140);
+      }
+      if (boosted > 0) {
+        showToast(`${side === 'player' ? 'あなた' : G.enemyName}はマナを+${boosted}ブースト！`, 'success');
+      }
+    }
+
+    // カード効果実行本体
+    async function executeCardEffect(side, card) {
+      if (!G || G.over || !card.onPlay) return;
+      const opp = side === 'player' ? 'enemy' : 'player';
+      const eff = card.onPlay;
+      SoundFX.effect();
+
+      switch (eff) {
+        case 'draw_1':
+          await drawCards(side, 1, { fromAbility: true });
+          break;
+        case 'draw_2':
+          await drawCards(side, 2, { fromAbility: true });
+          break;
+        case 'mana_boost_1':
+          await boostManaFromDeck(side, 1);
+          break;
+        case 'mana_boost_2':
+          await boostManaFromDeck(side, 2);
+          break;
+        case 'mana_boost_1_draw_1':
+          await boostManaFromDeck(side, 1);
+          if (!G.over) await drawCards(side, 1, { fromAbility: true });
+          break;
+        case 'add_shield':
+          if (G[side].deck.length > 0) {
+            const top = G[side].deck.pop();
+            renderBattle();
+            await animateCardFromDeckToZone(side, 'shield', top.card, {
+              faceUp: false,
+              duration: 580,
+              suckSpin: true
+            });
+            G[side].shields.push(top);
+            renderBattle();
+            showToast(`🛡️ シールドが1枚追加された！`, 'success');
+            await wait(200);
+          }
+          break;
+        case 'discard_1':
+          if (G[opp].hand.length > 0) {
+            const idx = Math.floor(Math.random() * G[opp].hand.length);
+            const [disc] = G[opp].hand.splice(idx, 1);
+            G[opp].grave.push(disc);
+            renderBattle();
+            showToast(`💀 ${opp === 'player' ? 'あなた' : G.enemyName}の手札「${disc.card.name}」が捨てられた！`, 'warn');
+            await wait(320);
+          }
+          break;
+        case 'tap_one': {
+          const target = await selectTargetCreature(side, G[opp].battle.filter(c => !c.tapped), 'タップする相手クリーチャーを選択');
+          if (target) {
+            target.tapped = true;
+            const el = document.querySelector(`[data-uid="${target.uid}"]`);
+            if (el) {
+              const r = el.getBoundingClientRect();
+              spawnRippleAtPoint(r.left + r.width / 2, r.top + r.height / 2, '#facc15');
+            }
+            renderBattle();
+            showToast(`⚡ 「${target.card.name}」をタップ！`, 'info');
+            await wait(300);
+          }
+          break;
+        }
+        case 'tap_all': {
+          if (G[opp].battle.length > 0) {
+            G[opp].battle.forEach(c => {
+              c.tapped = true;
+              const el = document.querySelector(`[data-uid="${c.uid}"]`);
+              if (el) {
+                const r = el.getBoundingClientRect();
+                spawnRippleAtPoint(r.left + r.width / 2, r.top + r.height / 2, '#facc15');
+              }
+            });
+            renderBattle();
+            showToast(`⚡ 相手のクリーチャーをすべてタップ！`, 'info');
+            await wait(380);
+          }
+          break;
+        }
+        case 'bounce_one': {
+          const target = await selectTargetCreature(side, G[opp].battle, '手札に戻す相手クリーチャーを選択');
+          if (target) {
+            await playBounceEffectOnUid(target.uid);
+            const idx = G[opp].battle.findIndex(c => c.uid === target.uid);
+            if (idx !== -1) {
+              const [inst] = G[opp].battle.splice(idx, 1);
+              inst.tapped = false;
+              inst.summoningSick = true;
+              if (G[opp].hand.length < 10) G[opp].hand.push(inst);
+              else G[opp].grave.push(inst);
+              renderBattle();
+              showToast(`💧 「${inst.card.name}」を手札に戻した！`, 'info');
+            }
+          }
+          break;
+        }
+        case 'mana_send_one': {
+          const target = await selectTargetCreature(side, G[opp].battle, 'マナ送りにする相手クリーチャーを選択');
+          if (target) {
+            await playBounceEffectOnUid(target.uid);
+            const idx = G[opp].battle.findIndex(c => c.uid === target.uid);
+            if (idx !== -1) {
+              const [inst] = G[opp].battle.splice(idx, 1);
+              inst.tapped = false;
+              G[opp].mana.push(inst);
+              renderBattle();
+              showToast(`🌿 「${inst.card.name}」をマナゾーンへ送った！`, 'success');
+            }
+          }
+          break;
+        }
+        case 'destroy_one': {
+          const target = await selectTargetCreature(side, G[opp].battle, '破壊する相手クリーチャーを選択');
+          if (target) await destroyCreature(opp, target.uid);
+          break;
+        }
+        case 'destroy_untapped': {
+          const target = await selectTargetCreature(side, G[opp].battle.filter(c => !c.tapped), '破壊するアンタップ中の相手クリーチャーを選択');
+          if (target) await destroyCreature(opp, target.uid);
+          break;
+        }
+        case 'destroy_2000': {
+          const target = await selectTargetCreature(side, G[opp].battle.filter(c => c.card.power <= 2000), '破壊する相手クリーチャー（2000以下）を選択');
+          if (target) await destroyCreature(opp, target.uid);
+          break;
+        }
+        case 'destroy_4000': {
+          const target = await selectTargetCreature(side, G[opp].battle.filter(c => c.card.power <= 4000), '破壊する相手クリーチャー（4000以下）を選択');
+          if (target) await destroyCreature(opp, target.uid);
+          break;
+        }
+        case 'destroy_and_discard': {
+          const target = await selectTargetCreature(side, G[opp].battle, '破壊する相手クリーチャーを選択');
+          if (target) await destroyCreature(opp, target.uid);
+          if (!G.over && G[opp].hand.length > 0) {
+            const idx = Math.floor(Math.random() * G[opp].hand.length);
+            const [disc] = G[opp].hand.splice(idx, 1);
+            G[opp].grave.push(disc);
+            renderBattle();
+            showToast(`💀 さらに「${disc.card.name}」を捨てさせた！`, 'warn');
+            await wait(300);
+          }
+          break;
+        }
+      }
+    }
+
+    /* =========================================================================
+       12. 引っ張ってアタック（デュエプレ式ドラッグアタック）＆シールドブレイク
+    ========================================================================= */
+    let dragState = null;
+
+    function canCreatureAttack(inst) {
+      return !inst.tapped && !inst.summoningSick;
+    }
+
+    function startAttackDrag(e, attackerInst, cardEl) {
+      if (isBusy || G.active !== 'player' || G.over || targetSelectResolve) return;
+      if (!canCreatureAttack(attackerInst)) {
+        SoundFX.click();
+        const statusNote = attackerInst.summoningSick
+          ? '※召喚酔いのため、このターンは攻撃できません'
+          : '※タップ済みのため攻撃できません';
+        showBattleCardInfo(attackerInst.card, statusNote);
+        return;
+      }
+
+      e.preventDefault();
+      SoundFX.dragStart();
+
+      const rect = cardEl.getBoundingClientRect();
+      const ox = rect.left + rect.width / 2;
+      const oy = rect.top + rect.height / 2;
+
+      dragState = {
+        attacker: attackerInst,
+        ox, oy,
+        cx: e.clientX,
+        cy: e.clientY
+      };
+
+      // 攻撃可能対象をハイライト
+      highlightValidAttackTargets(attackerInst, true);
+
+      const svg = document.getElementById('drag-overlay');
+      svg.classList.remove('hidden');
+      updateDragArrow(e.clientX, e.clientY);
+
+      window.addEventListener('pointermove', onAttackDragMove);
+      window.addEventListener('pointerup', onAttackDragEnd);
+      window.addEventListener('pointercancel', onAttackDragCancel);
+    }
+
+    function onAttackDragCancel() {
+      window.removeEventListener('pointermove', onAttackDragMove);
+      window.removeEventListener('pointerup', onAttackDragEnd);
+      window.removeEventListener('pointercancel', onAttackDragCancel);
+      document.getElementById('drag-overlay').classList.add('hidden');
+      if (dragState) {
+        highlightValidAttackTargets(dragState.attacker, false);
+        dragState = null;
+      }
+    }
+
+    function onAttackDragMove(e) {
+      if (!dragState) return;
+      dragState.cx = e.clientX;
+      dragState.cy = e.clientY;
+      updateDragArrow(e.clientX, e.clientY);
+    }
+
+    function onAttackDragEnd(e) {
+      window.removeEventListener('pointermove', onAttackDragMove);
+      window.removeEventListener('pointerup', onAttackDragEnd);
+      window.removeEventListener('pointercancel', onAttackDragCancel);
+      document.getElementById('drag-overlay').classList.add('hidden');
+
+      if (!dragState) return;
+      const attacker = dragState.attacker;
+      highlightValidAttackTargets(attacker, false);
+      dragState = null;
+
+      // ドロップ位置の下にある要素を判定
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      if (!el) return;
+
+      // 1. 相手クリーチャーへのアタック判定
+      const enemyCardEl = el.closest('#enemy-battle-zone [data-uid]');
+      if (enemyCardEl) {
+        const targetUid = enemyCardEl.dataset.uid;
+        const targetInst = G.enemy.battle.find(c => c.uid === targetUid);
+        if (targetInst && targetInst.tapped) {
+          executeAttack('player', attacker.uid, { type: 'creature', uid: targetUid });
+          return;
+        } else {
+          SoundFX.error();
+          showToast('アンタップ状態のクリーチャーには攻撃できません！', 'warn');
+          return;
+        }
+      }
+
+      // 2. 相手シールドへのアタック判定
+      const shieldEl = el.closest('#enemy-shield-zone .shield-item') || el.closest('#enemy-shield-zone');
+      if (shieldEl && G.enemy.shields.length > 0) {
+        if (attacker.card.cantAttackPlayer) {
+          SoundFX.error();
+          showToast('このクリーチャーは相手プレイヤー（盾）を攻撃できません！', 'warn');
+          return;
+        }
+        const sIdx = shieldEl.dataset && shieldEl.dataset.shieldIdx !== undefined
+          ? parseInt(shieldEl.dataset.shieldIdx, 10)
+          : 0;
+        executeAttack('player', attacker.uid, { type: 'shield', index: sIdx });
+        return;
+      }
+
+      // 3. シールド0枚時のダイレクトアタック判定（相手エリア上部）
+      if (G.enemy.shields.length === 0 && (el.closest('#enemy-player-box') || e.clientY < window.innerHeight * 0.25)) {
+        if (attacker.card.cantAttackPlayer) {
+          SoundFX.error();
+          showToast('このクリーチャーは相手プレイヤーを攻撃できません！', 'warn');
+          return;
+        }
+        executeAttack('player', attacker.uid, { type: 'direct' });
+      }
+    }
+
+    // 攻撃対象ハイライト更新
+    function highlightValidAttackTargets(attackerInst, show) {
+      document.querySelectorAll('#enemy-battle-zone [data-uid]').forEach(el => {
+        if (!show) {
+          el.classList.remove('target-highlight');
+          return;
+        }
+        const inst = G.enemy.battle.find(c => c.uid === el.dataset.uid);
+        if (inst && inst.tapped) el.classList.add('target-highlight');
+      });
+
+      document.querySelectorAll('#enemy-shield-zone .shield-item').forEach(el => {
+        if (show && !attackerInst.card.cantAttackPlayer) el.classList.add('target-highlight');
+        else el.classList.remove('target-highlight');
+      });
+
+      const enemyBox = document.getElementById('enemy-player-box');
+      const enemyShieldZone = document.getElementById('enemy-shield-zone');
+      if (show && !attackerInst.card.cantAttackPlayer && G.enemy.shields.length === 0) {
+        if (enemyBox) enemyBox.classList.add('direct-attack-zone');
+        if (enemyShieldZone) enemyShieldZone.classList.add('direct-attack-zone');
+      } else {
+        if (enemyBox) enemyBox.classList.remove('direct-attack-zone');
+        if (enemyShieldZone) enemyShieldZone.classList.remove('direct-attack-zone');
+      }
+    }
+
+    // ドラッグアタックの矢印描画更新
+    function updateDragArrow(x, y) {
+      if (!dragState) return;
+      const origin = document.getElementById('drag-origin');
+      const line = document.getElementById('drag-line');
+      const tip = document.getElementById('drag-tip');
+      if (origin) {
+        origin.setAttribute('cx', dragState.ox);
+        origin.setAttribute('cy', dragState.oy);
+      }
+      if (line) {
+        line.setAttribute('x1', dragState.ox);
+        line.setAttribute('y1', dragState.oy);
+        line.setAttribute('x2', x);
+        line.setAttribute('y2', y);
+      }
+      if (tip) {
+        tip.setAttribute('cx', x);
+        tip.setAttribute('cy', y);
+      }
+    }
+
+    // プレイヤーのブロッカー発動選択モーダル
+    function askPlayerBlock(attacker, blockers) {
+      return new Promise(resolve => {
+        const actions = [
+          {
+            label: 'ブロックしない',
+            cls: 'px-4 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-xs font-bold text-white',
+            onClick: () => { closeGenericModal(); resolve(null); }
+          }
+        ];
+        blockers.forEach(b => {
+          actions.push({
+            label: `🛡️ ${b.card.name} (${b.card.power})`,
+            cls: 'btn-duel px-3 py-2 rounded-xl text-xs font-bold text-white',
+            onClick: () => { closeGenericModal(); resolve(b); }
+          });
+        });
+        openGenericModal(
+          '🛡️ ブロックしますか？',
+          `<p class="text-xs text-slate-200">相手の「<b>${attacker.card.name}</b> (PW ${attacker.card.power})」が攻撃してきました！</p>`,
+          actions,
+          false
+        );
+      });
+    }
+
+    // クリーチャー同士のバトル解決（スレイヤー対応）
+    async function resolveCreatureBattle(attackerSide, attacker, defenderSide, defender) {
+      const atkP = attacker.card.power;
+      const defP = defender.card.power;
+      const defEl = document.querySelector(`[data-uid="${defender.uid}"]`);
+      if (defEl) {
+        const r = defEl.getBoundingClientRect();
+        spawnRippleAtPoint(r.left + r.width / 2, r.top + r.height / 2, '#f97316');
+      }
+      SoundFX.attack();
+      await wait(240);
+
+      const destroyAtk = defP >= atkP || defender.card.slayer;
+      const destroyDef = atkP >= defP || attacker.card.slayer;
+
+      if (destroyDef) await destroyCreature(defenderSide, defender.uid);
+      if (destroyAtk) await destroyCreature(attackerSide, attacker.uid);
+      if (!destroyDef && !destroyAtk) {
+        showToast('バトルが引き分けた', 'info');
+      }
+      renderBattle();
+    }
+
+    // シールドブレイク演出＆S・トリガー判定
+    async function breakShields(defenderSide, breakCount, targetIndex = 0) {
+      const st = G[defenderSide];
+      if (st.shields.length === 0 || breakCount <= 0) return;
+
+      const count = Math.min(breakCount, st.shields.length);
+      const startIdx = Math.max(0, Math.min(targetIndex, st.shields.length - count));
+      const zoneId = defenderSide === 'enemy' ? 'enemy-shield-zone' : 'player-shield-zone';
+      const shieldEls = document.querySelectorAll(`#${zoneId} .shield-item`);
+
+      SoundFX.shieldBreak();
+      for (let i = 0; i < count; i++) {
+        const el = shieldEls[startIdx + i];
+        if (el) {
+          el.classList.add('shield-breaking');
+          spawnShardsAtElement(el, defenderSide === 'enemy' ? '#f43f5e' : '#38bdf8', 14);
+        }
+      }
+      await wait(480);
+
+      const broken = st.shields.splice(startIdx, count);
+      renderBattle();
+
+      for (const sh of broken) {
+        if (G.over) break;
+        const card = sh.card;
+        let triggered = false;
+
+        if (card.st) {
+          if (defenderSide === 'player') {
+            triggered = await askPlayerUseST(card);
+          } else {
+            // CPUは有効な対象がある時やアドバンテージが取れる時に発動
+            const oppCreatures = G.player.battle;
+            if (card.type === 'creature') triggered = st.battle.length < 7;
+            else if (['mana_boost_1', 'discard_1'].includes(card.onPlay)) triggered = true;
+            else if (['destroy_one', 'bounce_one', 'mana_send_one', 'tap_all'].includes(card.onPlay)) triggered = oppCreatures.length > 0;
+            else if (card.onPlay === 'destroy_4000') triggered = oppCreatures.some(c => c.card.power <= 4000);
+          }
+        }
+
+        if (triggered) {
+          await playShieldTriggerCutin(defenderSide, card);
+          await playCardFromHand(defenderSide, sh.uid, true, sh);
+        } else {
+          SoundFX.draw();
+          if (st.hand.length < 10) st.hand.push(sh);
+          else st.grave.push(sh);
+          renderBattle();
+          await wait(220);
+        }
+      }
+    }
+
+    // アタック実行本体（ブロッカー判定 → バトル or シールドブレイク or ダイレクトアタック）
+    async function executeAttack(attackerSide, attackerUid, target) {
+      if (!G || G.over) return;
+      lockBusy();
+      try {
+        const defenderSide = attackerSide === 'player' ? 'enemy' : 'player';
+        const attacker = G[attackerSide].battle.find(c => c.uid === attackerUid);
+        if (!attacker) return;
+
+        // タップ＆攻撃宣言演出
+        attacker.tapped = true;
+        SoundFX.attack();
+        renderBattle();
+        await showCenterShowcase(attacker.card, `⚔️ ATTACK! (${attacker.card.power})`, 520);
+
+        // ブロッカーチェック（アンブロック不可でなければ）
+        let blocker = null;
+        if (!attacker.card.unblockable) {
+          const blockers = G[defenderSide].battle.filter(c => c.card.blocker && !c.tapped);
+          if (blockers.length > 0) {
+            if (defenderSide === 'player') {
+              blocker = await askPlayerBlock(attacker, blockers);
+            } else {
+              // CPUブロック判断：勝てるならブロック、または盾0枚（ダイレクト）なら絶対ブロック、盾2以下ならブロック
+              const winning = blockers.find(b => b.card.power >= attacker.card.power);
+              if (winning) blocker = winning;
+              else if (target.type === 'direct' || (target.type === 'shield' && G.enemy.shields.length <= 2)) {
+                blocker = blockers[0];
+              }
+            }
+          }
+        }
+
+        if (blocker) {
+          blocker.tapped = true;
+          SoundFX.effect();
+          showToast(`🛡️ 「${blocker.card.name}」がブロック！`, 'warn');
+          renderBattle();
+          await wait(350);
+          await resolveCreatureBattle(attackerSide, attacker, defenderSide, blocker);
+          return;
+        }
+
+        // ブロックされなかった場合
+        if (target.type === 'creature') {
+          const def = G[defenderSide].battle.find(c => c.uid === target.uid);
+          if (def) {
+            await resolveCreatureBattle(attackerSide, attacker, defenderSide, def);
+          }
+        } else if (target.type === 'shield') {
+          const breakCount = Math.min(attacker.card.wBreaker ? 2 : 1, G[defenderSide].shields.length);
+          await breakShields(defenderSide, breakCount, target.index || 0);
+        } else if (target.type === 'direct') {
+          SoundFX.shieldBreak();
+          spawnShardsAtPoint(window.innerWidth / 2, defenderSide === 'enemy' ? 80 : window.innerHeight - 100, '#facc15', 28);
+          await wait(500);
+          endGame(attackerSide === 'player', `「${attacker.card.name}」のダイレクトアタック!!`);
+        }
+      } catch (err) {
+        console.error('executeAttack error:', err);
+      } finally {
+        unlockBusy();
+        renderBattle();
+      }
+    }
+
+    // プレイヤーS・トリガー発動選択モーダル
+    function askPlayerUseST(card) {
+      return new Promise(resolve => {
+        const cardEl = createCardElement(card, 'hand', { showGlow: true });
+        openGenericModal(
+          '⚡ S・トリガー発動チャンス！',
+          `<div class="flex flex-col items-center gap-2"><div id="st-modal-card"></div><p class="text-xs text-amber-200 font-bold text-center whitespace-pre-line">${card.desc}</p></div>`,
+          [
+            { label: '手札に加える', cls: 'px-4 py-2 rounded-xl bg-slate-700 text-xs font-bold', onClick: () => { closeGenericModal(); resolve(false); } },
+            { label: '⚡ タダで発動する！', cls: 'btn-gold px-5 py-2 rounded-xl text-xs sm:text-sm font-black text-white', onClick: () => { closeGenericModal(); resolve(true); } }
+          ],
+          false
+        );
+        document.getElementById('st-modal-card').appendChild(cardEl);
+      });
+    }
+
+    // プレイヤーのターン終了
+    function playerEndTurn() {
+      if (!G || G.over) return;
+      if (G.active !== 'player') {
+        SoundFX.cancel();
+        showToast('相手のターン中です', 'warn');
+        return;
+      }
+      if (targetSelectResolve) {
+        SoundFX.cancel();
+        showToast('対象を選択中か、キャンセルを押してください', 'warn');
+        return;
+      }
+      if (isBusy) {
+        SoundFX.cancel();
+        showToast('処理中です。少し待ってからお試しください', 'warn');
+        return;
+      }
+      SoundFX.click();
+      closeCenterCardModal();
+      beginTurn('enemy');
+    }
+
+    /* =========================================================================
+       13. CPU AI ルーチン（マナチャージ → 召喚/呪文 → アタック）
+    ========================================================================= */
+    async function runEnemyAI() {
+      if (!G || G.over) return;
+      lockBusy();
+      let handBackToPlayer = false;
+      try {
+        setHint(`${G.enemyName} が思考中...`);
+        await wait(550);
+
+        // 1. マナチャージ（マナ9未満なら1枚チャージ）
+        if (!G.enemy.manaChargedThisTurn && G.enemy.hand.length > 0 && G.enemy.mana.length < 9) {
+          const sortedForMana = [...G.enemy.hand].sort((a, b) => {
+            const aHigh = a.card.cost > G.enemy.mana.length + 1 ? 1 : 0;
+            const bHigh = b.card.cost > G.enemy.mana.length + 1 ? 1 : 0;
+            if (bHigh !== aHigh) return bHigh - aHigh;
+            return (a.card.st ? 1 : 0) - (b.card.st ? 1 : 0);
+          });
+          await chargeManaFromHand('enemy', sortedForMana[0].uid);
+          await wait(450);
+        }
+
+        // 2. カード使用ループ（使える中でコストが高い強力なカードから使う）
+        let playedSomething = true;
+        let loopGuard = 0;
+        while (playedSomething && !G.over && loopGuard < 15) {
+          loopGuard++;
+          playedSomething = false;
+          const playables = G.enemy.hand
+            .filter(inst => {
+              if (!canPlayCard('enemy', inst.card)) return false;
+              // 除去・タップ呪文は相手バトルゾーンに有効対象がいる時だけ使う
+              if (inst.card.type === 'spell') {
+                if (['destroy_one','bounce_one','mana_send_one','tap_all'].includes(inst.card.onPlay) && G.player.battle.length === 0) return false;
+                if (['destroy_untapped','tap_one'].includes(inst.card.onPlay) && G.player.battle.filter(c => !c.tapped).length === 0) return false;
+                if (inst.card.onPlay === 'destroy_2000' && G.player.battle.filter(c => c.card.power <= 2000).length === 0) return false;
+                if (inst.card.onPlay === 'destroy_4000' && G.player.battle.filter(c => c.card.power <= 4000).length === 0) return false;
+              }
+              return true;
+            })
+            .sort((a, b) => b.card.cost - a.card.cost);
+
+          if (playables.length > 0) {
+            await playCardFromHand('enemy', playables[0].uid);
+            playedSomething = true;
+            await wait(450);
+          }
+        }
+
+        // 3. アタックフェイズ
+        const attackers = G.enemy.battle.filter(c => canCreatureAttack(c));
+        for (const atk of attackers) {
+          if (G.over) break;
+          if (!G.enemy.battle.some(c => c.uid === atk.uid) || atk.tapped) continue;
+
+          // 相手のタップされたクリーチャーで確実に勝てる対象があれば殴り倒す
+          const tappedTarget = G.player.battle
+            .filter(pc => pc.tapped && pc.card.power < atk.card.power && !pc.card.slayer)
+            .sort((a, b) => b.card.power - a.card.power)[0];
+
+          if (tappedTarget) {
+            await executeAttack('enemy', atk.uid, { type: 'creature', uid: tappedTarget.uid });
+            await wait(450);
+            continue;
+          }
+
+          if (!atk.card.cantAttackPlayer) {
+            if (G.player.shields.length === 0) {
+              await executeAttack('enemy', atk.uid, { type: 'direct' });
+              return;
+            } else {
+              await executeAttack('enemy', atk.uid, { type: 'shield', index: 0 });
+              await wait(450);
+            }
+          }
+        }
+
+        if (!G.over) {
+          await wait(350);
+          G.turn++;
+          handBackToPlayer = true;
+        }
+      } catch (err) {
+        console.error('runEnemyAI error:', err);
+        if (!G.over) {
+          G.turn++;
+          handBackToPlayer = true;
+        }
+      } finally {
+        unlockBusy();
+        renderBattle();
+      }
+
+      if (handBackToPlayer && !G.over) {
+        beginTurn('player');
+      }
+    }
+
+    /* =========================================================================
+       14. 勝敗処理・バトルメニュー・ゾーン閲覧モーダル
+    ========================================================================= */
+    function endGame(playerWon, reason) {
+      if (G.over) return;
+      G.over = true;
+      targetSelectResolve = null;
+      resetBusy();
+      cancelHandDrag();
+      onAttackDragCancel();
+      closeCenterCardModal();
+      renderBattle();
+
+      if (playerWon) {
+        SoundFX.victory();
+        userData.gold += G.reward;
+        saveUserData();
+        spawnShardsAtPoint(window.innerWidth / 2, window.innerHeight / 2, '#facc15', 28);
+        openGenericModal(
+          '🏆 VICTORY!!',
+          `
+            <div class="flex flex-col items-center gap-3 text-center py-2">
+              <div class="text-5xl">🏆</div>
+              <div class="font-cyber font-black text-xl text-amber-300 tracking-wider">YOU WIN!</div>
+              <p class="text-xs text-slate-200 font-bold">${reason}</p>
+              <div class="px-4 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/70 text-amber-200 text-xs font-bold">
+                勝利報酬：+${G.reward} G 獲得！
+              </div>
+            </div>
+          `,
+          [
+            { label: '再戦する', cls: 'btn-duel px-4 py-2 rounded-xl text-xs font-bold text-white', onClick: () => { closeGenericModal(); startBattle(); } },
+            { label: 'パックを引く', cls: 'btn-gold px-4 py-2 rounded-xl text-xs font-bold text-white', onClick: () => { closeGenericModal(); openScreen('pack'); } },
+            { label: 'ホームへ', cls: 'px-4 py-2 rounded-xl bg-slate-700 text-xs font-bold text-white', onClick: () => { closeGenericModal(); openScreen('home'); } }
+          ],
+          false
+        );
+      } else {
+        SoundFX.defeat();
+        const pity = 50;
+        userData.gold += pity;
+        saveUserData();
+        openGenericModal(
+          '💀 DEFEAT...',
+          `
+            <div class="flex flex-col items-center gap-3 text-center py-2">
+              <div class="text-5xl">💥</div>
+              <div class="font-cyber font-black text-xl text-rose-400 tracking-wider">YOU LOSE</div>
+              <p class="text-xs text-slate-200 font-bold">${reason}</p>
+              <div class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-300 text-xs font-bold">
+                参加報酬：+${pity} G 獲得
+              </div>
+              <p class="text-xs text-slate-300">デッキ編成でS・トリガーやブロッカーを増やしてみよう！</p>
+            </div>
+          `,
+          [
+            { label: '再戦する', cls: 'btn-duel px-4 py-2 rounded-xl text-xs font-bold text-white', onClick: () => { closeGenericModal(); startBattle(); } },
+            { label: 'ホームへ', cls: 'px-4 py-2 rounded-xl bg-slate-700 text-xs font-bold text-white', onClick: () => { closeGenericModal(); openScreen('home'); } }
+          ],
+          false
+        );
+      }
+    }
+
+    function openBattleMenu() {
+      SoundFX.click();
+      openGenericModal(
+        'バトルメニュー',
+        '<p class="text-xs text-slate-300">バトルを中断してホーム画面に戻りますか？</p>',
+        [
+          { label: 'バトルを続ける', cls: 'px-4 py-2 rounded-xl bg-slate-700 text-xs font-bold', onClick: closeGenericModal },
+          { label: '降参してホームへ', cls: 'btn-danger px-4 py-2 rounded-xl text-xs font-bold text-white', onClick: () => { closeGenericModal(); openScreen('home'); } }
+        ]
+      );
+    }
+
+    function openZoneModal(side, zoneType) {
+      if (!G) return;
+      SoundFX.click();
+      const cards = G[side][zoneType];
+      const title = `${side === 'player' ? '自分' : '相手'}の${zoneType === 'mana' ? 'マナゾーン' : '墓地'} (${cards.length}枚)`;
+      openGenericModal(title, '', [{ label: '閉じる', onClick: closeGenericModal }]);
+      const body = document.getElementById('modal-body');
+      body.innerHTML = '';
+      if (cards.length === 0) {
+        body.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">カードはありません</div>';
+        return;
+      }
+      const grid = document.createElement('div');
+      grid.className = 'flex flex-wrap justify-center gap-2 py-2';
+      cards.forEach(inst => {
+        const el = createCardElement(inst.card, 'field', { extraClass: inst.tapped ? 'opacity-60' : '' });
+        if (inst.tapped) {
+          const tag = document.createElement('div');
+          tag.className = 'absolute inset-0 bg-slate-950/45 flex items-center justify-center text-[10px] font-black text-rose-300';
+          tag.textContent = '使用済';
+          el.appendChild(tag);
+        }
+        grid.appendChild(el);
+      });
+      body.appendChild(grid);
+    }
+
+    /* =========================================================================
+       15. バトル画面の全体描画（UI同期）
+    ========================================================================= */
+    function renderManaCivDots(containerId, side) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const civs = getManaCivs(side);
+      el.innerHTML = '';
+      ['light', 'water', 'dark', 'fire', 'nature'].forEach(c => {
+        const has = civs.has(c);
+        const dot = document.createElement('span');
+        dot.className = `civ-dot ${has ? '' : 'civ-dot-inactive'}`;
+        dot.style.backgroundColor = CIV_META[c].color;
+        dot.style.color = CIV_META[c].color;
+        dot.title = CIV_META[c].name;
+        el.appendChild(dot);
+      });
+    }
+
+    function renderBattle() {
+      if (!G) return;
+
+      // 数値類更新
+      document.getElementById('enemy-hand-count').textContent = G.enemy.hand.length;
+      document.getElementById('enemy-deck-count').textContent = G.enemy.deck.length;
+      document.getElementById('enemy-grave-count').textContent = G.enemy.grave.length;
+      document.getElementById('enemy-mana-avail').textContent = getAvailableMana('enemy');
+      document.getElementById('enemy-mana-max').textContent = G.enemy.mana.length;
+      renderManaCivDots('enemy-mana-civs', 'enemy');
+
+      document.getElementById('player-deck-count').textContent = G.player.deck.length;
+      document.getElementById('player-grave-count').textContent = G.player.grave.length;
+      document.getElementById('player-mana-avail').textContent = getAvailableMana('player');
+      document.getElementById('player-mana-max').textContent = G.player.mana.length;
+      renderManaCivDots('player-mana-civs', 'player');
+
+      const chargeBadge = document.getElementById('mana-charge-badge');
+      if (G.active === 'player' && !G.player.manaChargedThisTurn) {
+        chargeBadge.textContent = 'チャージ可';
+        chargeBadge.className = 'mt-1 text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/25 border border-amber-400/70 text-amber-200';
+      } else {
+        chargeBadge.textContent = 'チャージ済';
+        chargeBadge.className = 'mt-1 text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-400';
+      }
+
+      document.getElementById('turn-indicator').textContent = G.active === 'player' ? `YOUR TURN (${G.turn})` : `CPU TURN (${G.turn})`;
+      document.getElementById('phase-indicator').textContent = targetSelectResolve ? '対象を選択中...' : (G.active === 'player' ? 'メイン＆アタック' : '相手思考中');
+
+      const endBtn = document.getElementById('btn-end-turn');
+      if (endBtn) {
+        endBtn.disabled = isBusy || G.active !== 'player' || !!targetSelectResolve || G.over;
+        if (targetSelectResolve) endBtn.innerHTML = '対象<br/>選択中';
+        else if (G.active !== 'player') endBtn.innerHTML = 'CPU<br/>TURN';
+        else if (isBusy) endBtn.innerHTML = '処理中';
+        else endBtn.innerHTML = 'TURN<br/>END';
+      }
+      const cancelBtn = document.getElementById('target-cancel-btn');
+      if (cancelBtn) cancelBtn.classList.toggle('hidden', !targetSelectResolve);
+
+      // シールド描画
+      renderShields('enemy-shield-zone', G.enemy.shields, true);
+      renderShields('player-shield-zone', G.player.shields, false);
+
+      // バトルゾーン描画
+      renderBattleZone('enemy-battle-zone', G.enemy.battle, 'enemy');
+      renderBattleZone('player-battle-zone', G.player.battle, 'player');
+
+      // 自分の手札描画
+      renderPlayerHand();
+    }
+
+    function renderShields(zoneId, shields, isEnemy) {
+      const zone = document.getElementById(zoneId);
+      zone.innerHTML = '';
+      if (shields.length === 0) {
+        zone.innerHTML = `<span class="text-[10px] font-cyber tracking-widest ${isEnemy ? 'text-rose-400/80' : 'text-sky-400/70'}">NO SHIELDS — ${isEnemy ? 'ダイレクトアタック可能！' : '危険！'}</span>`;
+        return;
+      }
+      shields.forEach((sh, idx) => {
+        const div = document.createElement('div');
+        div.className = `shield-item ${isEnemy ? 'enemy-shield' : ''}`;
+        div.dataset.shieldIdx = idx;
+        div.innerHTML = `<span class="text-xs sm:text-sm drop-shadow">🛡️</span>`;
+        zone.appendChild(div);
+      });
+    }
+
+    function renderBattleZone(zoneId, list, side) {
+      const zone = document.getElementById(zoneId);
+      zone.innerHTML = '';
+      if (list.length === 0) {
+        zone.innerHTML = `<span class="text-[11px] text-slate-600 font-cyber tracking-widest">${side === 'player' ? 'YOUR BATTLE ZONE' : 'ENEMY BATTLE ZONE'}</span>`;
+        return;
+      }
+      list.forEach(inst => {
+        const isAttackable = side === 'player' && G.active === 'player' && !isBusy && !targetSelectResolve && canCreatureAttack(inst);
+        const isTargetable = targetSelectResolve && targetSelectResolve.ids.has(inst.uid);
+
+        let extra = '';
+        if (inst.tapped) extra += ' card-tapped';
+        if (inst.summoningSick && !inst.tapped) extra += ' summoning-sick';
+        if (isAttackable) extra += ' card-can-attack';
+        if (isTargetable) extra += ' target-highlight';
+
+        const cardEl = createCardElement(inst.card, 'field', { extraClass: extra });
+        cardEl.dataset.uid = inst.uid;
+
+        // PCホバー時に左上へカード説明を表示
+        cardEl.addEventListener('mouseenter', () => {
+          let note = '';
+          if (side === 'player') {
+            if (inst.summoningSick) note = '※召喚酔いのため、このターンは攻撃できません';
+            else if (inst.tapped) note = '※タップ済み';
+            else if (G.active === 'player') note = '操作：引っ張って相手の盾・タップ中クリーチャーへアタック！';
+          }
+          showBattleCardInfo(inst.card, note);
+        });
+
+        if (isTargetable) {
+          cardEl.onclick = () => {
+            SoundFX.click();
+            showBattleCardInfo(inst.card);
+            targetSelectResolve.resolve(inst);
+          };
+        } else if (side === 'player') {
+          // 引っ張ってアタック（Pointer Eventsでマウス＆タッチ両対応）
+          cardEl.addEventListener('pointerdown', (e) => {
+            showBattleCardInfo(inst.card);
+            startAttackDrag(e, inst, cardEl);
+          });
+        } else {
+          // 相手カードタップで左上にカード説明を表示
+          cardEl.onclick = () => {
+            if (!targetSelectResolve) {
+              SoundFX.click();
+              showBattleCardInfo(inst.card);
+            }
+          };
+        }
+
+        zone.appendChild(cardEl);
+      });
+    }
+
+    function renderPlayerHand() {
+      const zone = document.getElementById('player-hand-zone');
+      zone.innerHTML = '';
+      G.player.hand.forEach(inst => {
+        const playable = G.active === 'player' && !isBusy && canPlayCard('player', inst.card);
+        const wrap = document.createElement('div');
+        wrap.className = 'hand-card-wrap cursor-grab active:cursor-grabbing shrink-0';
+
+        const cardEl = createCardElement(inst.card, 'hand', {
+          extraClass: playable ? 'card-playable' : ''
+        });
+        wrap.appendChild(cardEl);
+        wrap.addEventListener('mouseenter', () => showBattleCardInfo(inst.card, getHandCardNote(inst.card)));
+        wrap.addEventListener('pointerdown', (e) => startHandCardDrag(e, inst, wrap));
+        zone.appendChild(wrap);
+      });
+    }
+
+    /* =========================================================================
+       16. アプリ起動初期化
+    ========================================================================= */
+    window.onload = function () {
+      loadUserData();
+      updateHomeHeader();
+      selectDifficulty('easy');
+
+      // バトル画面でカード以外の背景をタップしたら左上の能力パネルを閉じる
+      const battleScreen = document.getElementById('screen-battle');
+      if (battleScreen) {
+        battleScreen.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('.duel-card') || e.target.closest('#battle-card-info-panel')) return;
+          hideBattleCardInfo();
+        });
+      }
+    };
+  </script>
+</body>
+</html>
