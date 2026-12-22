@@ -249,6 +249,22 @@
       border-radius: 5px;
     }
 
+    /* シークレット（SEC）レア: 虹色発光 */
+    .sec-glow {
+      box-shadow: 0 0 12px 2px rgba(232, 121, 249, 0.9), 0 0 20px 6px rgba(56, 189, 248, 0.55), 0 0 28px 10px rgba(250, 204, 21, 0.4);
+      border-color: #f0abfc;
+    }
+    .sec-text {
+      background: linear-gradient(90deg, #f472b6, #facc15, #4ade80, #38bdf8, #c084fc);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .sec-badge {
+      background: linear-gradient(90deg, #f472b6, #facc15, #4ade80, #38bdf8);
+      color: #0f172a;
+    }
+
     /* 文明ドット（マナ円周囲/内部） */
     .civ-dot {
       width: 12px;
@@ -537,11 +553,11 @@
             自分のクリーチャーをドラッグで引っ張って相手の盾やタップされたクリーチャーにアタックしよう！
           </p>
 
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-4">
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mb-4">
             <button onclick="selectDifficulty('easy')" id="diff-easy" class="diff-btn text-left p-3 rounded-xl border-2 border-sky-400 bg-sky-950/60 transition">
               <div class="flex items-center justify-between mb-1">
                 <span class="text-xs font-black text-sky-300">初級 CPU</span>
-                <span class="text-[11px] font-cyber text-amber-300">+200G</span>
+                <span class="text-[11px] font-cyber text-amber-300">+20G</span>
               </div>
               <div class="font-bold text-sm text-white">速攻の炎使い</div>
               <div class="text-[10px] text-slate-300 mt-0.5">火＆自然 ビートダウン</div>
@@ -550,7 +566,7 @@
             <button onclick="selectDifficulty('normal')" id="diff-normal" class="diff-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-purple-400 transition">
               <div class="flex items-center justify-between mb-1">
                 <span class="text-xs font-black text-purple-300">中級 CPU</span>
-                <span class="text-[11px] font-cyber text-amber-300">+350G</span>
+                <span class="text-[11px] font-cyber text-amber-300">+30G</span>
               </div>
               <div class="font-bold text-sm text-white">蒼闇の策士</div>
               <div class="text-[10px] text-slate-300 mt-0.5">水＆闇 トリガー除去</div>
@@ -559,10 +575,19 @@
             <button onclick="selectDifficulty('hard')" id="diff-hard" class="diff-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-amber-400 transition">
               <div class="flex items-center justify-between mb-1">
                 <span class="text-xs font-black text-amber-300">上級 CPU</span>
-                <span class="text-[11px] font-cyber text-amber-300">+600G</span>
+                <span class="text-[11px] font-cyber text-amber-300">+40G</span>
               </div>
               <div class="font-bold text-sm text-white">伝説のデュエリスト</div>
               <div class="text-[10px] text-slate-300 mt-0.5">全文明 SR切り札フル搭載</div>
+            </button>
+
+            <button onclick="selectDifficulty('gpt')" id="diff-gpt" class="diff-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-purple-400 transition">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-black text-purple-300">特別 CPU</span>
+                <span class="text-[11px] font-cyber text-amber-300">+40G</span>
+              </div>
+              <div class="font-bold text-sm text-white">闇の墓荒らしGPT</div>
+              <div class="text-[10px] text-slate-300 mt-0.5">闇単色 GPT種族デッキ</div>
             </button>
           </div>
         </div>
@@ -655,6 +680,7 @@
           <button id="pack-select-dm01" data-pack-set="DM01" onclick="selectPackSet('DM01')" class="px-3 py-2 rounded-xl border-2 border-amber-300 bg-amber-900/70 text-xs sm:text-sm font-black">第1弾：超獣覚醒</button>
           <button id="pack-select-dm02" data-pack-set="DM02" onclick="selectPackSet('DM02')" class="px-3 py-2 rounded-xl border border-slate-600 bg-slate-900 text-xs sm:text-sm font-black text-slate-300">第2弾：進化獣降臨</button>
           <button id="pack-select-dm10-13" data-pack-set="DM10_13" onclick="selectPackSet('DM10_13')" class="px-3 py-2 rounded-xl border border-slate-600 bg-slate-900 text-xs sm:text-sm font-black text-slate-300">DM10〜13総集＋GPT（50種）</button>
+          <button id="pack-select-gpt-x" data-pack-set="GPT_X" onclick="selectPackSet('GPT_X')" class="px-3 py-2 rounded-xl border border-slate-600 bg-slate-900 text-xs sm:text-sm font-black text-slate-300">GPT覚醒（82種）</button>
         </div>
         <div id="pack-cover" onclick="buyAndOpenPack(1)" class="pack-foil w-48 h-72 sm:w-56 sm:h-80 rounded-2xl border-2 border-amber-200 shadow-2xl cursor-pointer hover:scale-105 transition flex flex-col items-center justify-between p-4 relative overflow-hidden">
           <div class="w-full text-center border-b border-white/30 pb-2">
@@ -748,13 +774,13 @@
           <option value="all">種類：すべて</option><option value="creature">クリーチャー</option><option value="spell">呪文</option>
         </select>
         <select id="deck-search-rarity" onchange="setDeckSearch('rarity', this.value)" class="flex-1 min-w-[82px] bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
-          <option value="all">レア：すべて</option><option value="C">C</option><option value="U">U</option><option value="R">R</option><option value="VR">VR</option><option value="SR">SR</option>
+          <option value="all">レア：すべて</option><option value="C">C</option><option value="U">U</option><option value="R">R</option><option value="VR">VR</option><option value="SR">SR</option><option value="SEC">SEC</option>
         </select>
         <select id="deck-search-tribe" onchange="setDeckSearch('tribe', this.value)" class="flex-1 min-w-[120px] bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
           <option value="all">種族：すべて</option>
         </select>
         <select id="deck-search-ability" onchange="setDeckSearch('ability', this.value)" class="flex-1 min-w-[125px] bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
-          <option value="all">能力：すべて</option><option value="evolution">進化</option><option value="st">S・トリガー</option><option value="blocker">ブロッカー</option><option value="wBreaker">ダブル・ブレイカー</option><option value="speedAttacker">スピードアタッカー</option><option value="slayer">スレイヤー</option><option value="dpHall">DP殿堂</option>
+          <option value="all">能力：すべて</option><option value="evolution">進化</option><option value="st">S・トリガー</option><option value="blocker">ブロッカー</option><option value="wBreaker">W・ブレイカー</option><option value="speedAttacker">スピードアタッカー</option><option value="slayer">スレイヤー</option><option value="dpHall">DP殿堂</option>
         </select>
       </div>
       <div class="flex flex-wrap items-center gap-2 mt-2">
@@ -764,7 +790,7 @@
           <input id="deck-search-cost-max" type="number" min="0" max="20" placeholder="上限" oninput="setDeckSearch('maxCost', this.value)" class="w-14 bg-slate-950 border border-slate-600 rounded-md px-1.5 py-1 text-xs text-white" />
         </label>
         <select id="deck-search-pack" onchange="setDeckSearch('pack', this.value)" class="min-w-[125px] bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
-          <option value="all">パック：すべて</option><option value="DM01">第1弾</option><option value="DM02">第2弾</option><option value="DM10_13">DM10～13＋GPT</option>
+          <option value="all">パック：すべて</option><option value="DM01">第1弾</option><option value="DM02">第2弾</option><option value="DM10_13">DM10～13＋GPT</option><option value="GPT_X">GPT覚醒パック</option>
         </select>
         <select id="deck-search-sort" onchange="setDeckSearch('sort', this.value)" class="min-w-[115px] bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white">
           <option value="cost">コスト順</option><option value="name">名前順</option><option value="rarity">レアリティ順</option><option value="owned">所持枚数順</option>
@@ -1259,7 +1285,7 @@
       L5: {
         id: 'L5', name: '聖霊王アルカ・ノヴァ', civ: 'light', type: 'creature', cost: 7, power: 9500, rarity: 'SR',
         blocker: true, wBreaker: true, onPlay: 'tap_all', icon: 'seraph',
-        desc: '■ブロッカー ■ダブル・ブレイカー\n■出た時、相手のクリーチャーをすべてタップする。'
+        desc: '■ブロッカー ■W・ブレイカー\n■出た時、相手のクリーチャーをすべてタップする。'
       },
 
       // ===== 水文明 =====
@@ -1286,7 +1312,7 @@
       W5: {
         id: 'W5', name: '蒼海龍クリスタル・ランサー', civ: 'water', type: 'creature', cost: 6, power: 8000, rarity: 'SR',
         wBreaker: true, unblockable: true, onPlay: 'draw_1', icon: 'seadragon',
-        desc: '■ダブル・ブレイカー\n■このクリーチャーはブロックされない\n■出た時、カードを1枚引く。'
+        desc: '■W・ブレイカー\n■このクリーチャーはブロックされない\n■出た時、カードを1枚引く。'
       },
 
       // ===== 闇文明 =====
@@ -1313,7 +1339,7 @@
       D5: {
         id: 'D5', name: '悪魔神バロム・エクリプス', civ: 'dark', type: 'creature', cost: 7, power: 10000, rarity: 'SR',
         wBreaker: true, onPlay: 'destroy_and_discard', icon: 'demon',
-        desc: '■ダブル・ブレイカー\n■出た時、相手のクリーチャーを1体破壊し、相手は手札を1枚捨てる。'
+        desc: '■W・ブレイカー\n■出た時、相手のクリーチャーを1体破壊し、相手は手札を1枚捨てる。'
       },
 
       // ===== 火文明 =====
@@ -1340,12 +1366,12 @@
       F5: {
         id: 'F5', name: '機神装甲ヴァル・ブレード', civ: 'fire', type: 'creature', cost: 7, power: 4000, rarity: 'VR',
         speedAttacker: true, wBreaker: true, icon: 'mech',
-        desc: '■スピードアタッカー ■ダブル・ブレイカー'
+        desc: '■スピードアタッカー ■W・ブレイカー'
       },
       F6: {
         id: 'F6', name: 'ボルシャック・フレア・ドラゴン', civ: 'fire', type: 'creature', cost: 6, power: 7000, rarity: 'SR',
         wBreaker: true, onPlay: 'destroy_4000', icon: 'dragon',
-        desc: '■ダブル・ブレイカー\n■出た時、パワー4000以下の相手のクリーチャーを1体破壊する。'
+        desc: '■W・ブレイカー\n■出た時、パワー4000以下の相手のクリーチャーを1体破壊する。'
       },
 
       // ===== 自然文明 =====
@@ -1367,12 +1393,12 @@
       N4: {
         id: 'N4', name: '大勇者「ふたつ牙」', civ: 'nature', type: 'creature', cost: 5, power: 6000, rarity: 'VR',
         wBreaker: true, onPlay: 'mana_boost_2', icon: 'beast',
-        desc: '■ダブル・ブレイカー\n■出た時、山札の上から2枚をマナゾーンに置く。'
+        desc: '■W・ブレイカー\n■出た時、山札の上から2枚をマナゾーンに置く。'
       },
       N5: {
         id: 'N5', name: '大樹王ガイア・タイタン', civ: 'nature', type: 'creature', cost: 6, power: 9000, rarity: 'SR',
         wBreaker: true, onPlay: 'mana_boost_1_draw_1', icon: 'titan',
-        desc: '■ダブル・ブレイカー\n■出た時、カードを1枚引き、その後、自分の山札の上から1枚をマナゾーンに置く。'
+        desc: '■W・ブレイカー\n■出た時、カードを1枚引き、その後、自分の山札の上から1枚をマナゾーンに置く。'
       }
     };
 
@@ -1409,7 +1435,7 @@
       ["W17","深海への誘い","water","spell",4,0,"R","","draw_1","wave","■カードを1枚引く。"],
       ["W18","蒼天の再起動","water","spell",6,0,"U","st","draw_2","spark","■カードを2枚引く。"],
       ["W19","進化海神タイダル","water","creature",6,7000,"SR","evolution|wBreaker",null,"seadragon",""],
-      ["W20","蒼波の巨鯨バルーン","water","creature",7,7500,"R","wBreaker",null,"surfer","■ダブル・ブレイカー。"],
+      ["W20","蒼波の巨鯨バルーン","water","creature",7,7500,"R","wBreaker",null,"surfer","■W・ブレイカー。"],
       ["W21","水底の賢者オルカ","water","creature",4,3000,"C","","draw_1","mermaid","■出た時、カードを1枚引く。"],
       ["D6","夜霧の斥候クロウ","dark","creature",2,1000,"C","slayer",null,"skull","■スレイヤー。"],
       ["D7","冥界の追跡者グリム","dark","creature",3,1500,"C","slayer",null,"ghost","■スレイヤー。"],
@@ -1425,7 +1451,7 @@
       ["D17","冥府の鎖","dark","spell",6,0,"U","st","destroy_2000","hand","■パワー2000以下の相手クリーチャー1体を破壊する。"],
       ["D18","深淵の裁き","dark","spell",6,0,"R","st","destroy_one","demon","■相手のクリーチャー1体を破壊する。"],
       ["D19","進化悪魔神グラトニー","dark","creature",6,7000,"SR","evolution|wBreaker",null,"demon",""],
-      ["D20","黒影の巨兵ガルム","dark","creature",7,7500,"U","wBreaker",null,"skull","■ダブル・ブレイカー。"],
+      ["D20","黒影の巨兵ガルム","dark","creature",7,7500,"U","wBreaker",null,"skull","■W・ブレイカー。"],
       ["D21","墓標の小悪魔ニクス","dark","creature",3,1500,"C","slayer",null,"ghost","■スレイヤー。"],
       ["F7","爆炎の小竜ピッカ","fire","creature",1,1000,"C","",null,"flameknight","■特別な能力を持たない、軽量クリーチャー。"],
       ["F8","烈火の突撃兵バン","fire","creature",3,2000,"C","speedAttacker",null,"claw","■スピードアタッカー。"],
@@ -1433,7 +1459,7 @@
       ["F10","進化爆竜バースト・フェニックス","fire","creature",4,4500,"U","evolution",null,"dragon",""],
       ["F11","灼熱機神ヴォルカノン","fire","creature",5,5500,"VR","",null,"mech",""],
       ["F12","火刃の剣豪ライガ","fire","creature",5,4000,"R","speedAttacker",null,"knight","■スピードアタッカー。"],
-      ["F13","轟炎龍グレン・バスター","fire","creature",7,7000,"R","wBreaker",null,"dragon","■ダブル・ブレイカー。"],
+      ["F13","轟炎龍グレン・バスター","fire","creature",7,7000,"R","wBreaker",null,"dragon","■W・ブレイカー。"],
       ["F14","赤砂の斥候ラッシュ","fire","creature",4,3000,"C","speedAttacker",null,"claw","■スピードアタッカー。"],
       ["F15","火花の一撃","fire","spell",2,0,"C","","destroy_2000","hammer","■パワー2000以下の相手クリーチャー1体を破壊する。"],
       ["F16","灼熱の旋風","fire","spell",5,0,"R","st","destroy_4000","tornado","■パワー4000以下の相手クリーチャー1体を破壊する。"],
@@ -1442,13 +1468,13 @@
       ["F19","進化竜王メテオ・ブレイザー","fire","creature",6,7000,"SR","evolution|wBreaker",null,"dragon",""],
       ["F20","火走りの騎兵レッド","fire","creature",5,4000,"C","speedAttacker",null,"flameknight","■スピードアタッカー。"],
       ["F21","焦熱の弾丸","fire","spell",3,0,"C","","destroy_2000","hammer","■パワー2000以下の相手クリーチャー1体を破壊する。"],
-      ["F22","爆炎獣バルカ","fire","creature",6,6000,"U","wBreaker",null,"mech","■ダブル・ブレイカー。"],
+      ["F22","爆炎獣バルカ","fire","creature",6,6000,"U","wBreaker",null,"mech","■W・ブレイカー。"],
       ["N6","芽吹きの精霊リーフ","nature","creature",3,1000,"C","","mana_boost_1","fairy","■出た時、自分の山札の上から1枚をマナゾーンに置く。"],
       ["N7","森渡りの獣人ガルフ","nature","creature",4,2500,"U","","mana_boost_1","beast","■出た時、自分の山札の上から1枚をマナゾーンに置く。"],
       ["N8","大地の守り手モス","nature","creature",4,3000,"C","",null,"beast",""],
       ["N9","進化大樹王フォレスト・ロード","nature","creature",4,5000,"U","evolution",null,"titan",""],
       ["N10","緑神龍エメラルド・タイタン","nature","creature",5,5500,"VR","",null,"titan",""],
-      ["N11","剛力の巨人バルド","nature","creature",6,6000,"R","wBreaker",null,"beast","■ダブル・ブレイカー。"],
+      ["N11","剛力の巨人バルド","nature","creature",6,6000,"R","wBreaker",null,"beast","■W・ブレイカー。"],
       ["N12","地脈の守護獣グラウンド","nature","creature",6,5500,"R","","mana_boost_1","beast","■出た時、自分の山札の上から1枚をマナゾーンに置く。"],
       ["N13","森羅の案内人ピピ","nature","creature",4,3000,"C","","draw_1","fairy","■出た時、カードを1枚引く。"],
       ["N14","大地創世の巨神ガイアーク","nature","creature",6,7000,"SR","evolution|wBreaker",null,"titan",""],
@@ -1456,9 +1482,9 @@
       ["N16","大地の恵み","nature","spell",5,0,"R","","mana_boost_2","beast","■自分の山札の上から2枚をマナゾーンに置く。"],
       ["N17","根脈の罠","nature","spell",6,0,"R","st","mana_send_one","trap","■相手のクリーチャー1体をマナゾーンに置く。"],
       ["N18","自然界の大循環","nature","spell",7,0,"U","st","mana_send_one","trap","■相手のクリーチャー1体をマナゾーンに置く。"],
-      ["N19","森王獣グリーン・バイソン","nature","creature",7,8000,"C","wBreaker",null,"beast","■ダブル・ブレイカー。"],
+      ["N19","森王獣グリーン・バイソン","nature","creature",7,8000,"C","wBreaker",null,"beast","■W・ブレイカー。"],
       ["N20","若葉の小精霊モリス","nature","creature",3,2000,"C","",null,"beast","■特別な能力を持たない、軽量クリーチャー。"],
-      ["N21","深森の巨獣オルガ","nature","creature",6,6000,"U","wBreaker",null,"titan","■ダブル・ブレイカー。"],
+      ["N21","深森の巨獣オルガ","nature","creature",6,6000,"U","wBreaker",null,"titan","■W・ブレイカー。"],
     ];
 
     if (DM02_CARD_DEFINITIONS.length !== 80) {
@@ -1491,9 +1517,9 @@
     const CLASSIC_DM_CARDS = {
       // DM-10 聖拳編 第1弾
       DM10_HURRICANE: { id:'DM10_HURRICANE', name:'ハリケーン・クロウラー', civ:'water', civs:['water'], type:'creature', cost:5, power:4000, rarity:'SR', pack:'DM10', icon:'wave', tribes:['earth_eater'], onPlay:'hurricane_exchange', desc:'■出た時、自分の手札をすべてマナへ移す。その後、同じ枚数を自分のマナから手札に戻す。' },
-      DM10_BRIZENAGA: { id:'DM10_BRIZENAGA', name:'黒神龍ブライゼナーガ', civ:'dark', civs:['dark'], type:'creature', cost:6, power:9000, rarity:'SR', pack:'DM10', icon:'dragon', tribes:['dragon_zombie'], wBreaker:true, onPlay:'collect_own_all_shields', desc:'■ダブル・ブレイカー。■出た時、自分のシールドをすべて手札に加える。その中のS・トリガーは使用できる。' },
+      DM10_BRIZENAGA: { id:'DM10_BRIZENAGA', name:'黒神龍ブライゼナーガ', civ:'dark', civs:['dark'], type:'creature', cost:6, power:9000, rarity:'SR', pack:'DM10', icon:'dragon', tribes:['dragon_zombie'], wBreaker:true, onPlay:'collect_own_all_shields', desc:'■W・ブレイカー。■出た時、自分のシールドをすべて手札に加える。その中のS・トリガーは使用できる。' },
       DM10_GAZIRA: { id:'DM10_GAZIRA', name:'冥府の覇者ガジラビュート', civ:'dark', civs:['dark'], type:'creature', cost:6, power:3000, rarity:'VR', pack:'DM10', icon:'demon', tribes:['demon_command'], onPlay:'burn_opponent_shield', desc:'■出た時、相手のシールドを1枚選び、S・トリガーを使わせず墓地へ置く。' },
-      DM10_BOLVAR: { id:'DM10_BOLVAR', name:'無双竜機ボルバルザーク', civ:'fire', civs:['fire','nature'], type:'creature', cost:7, power:6000, rarity:'VR', pack:'DM10', icon:'dragon', tribes:['armored_dragon','earth_dragon'], speedAttacker:true, wBreaker:true, dpHall:true, onPlay:'bolbalzark', desc:'■スピードアタッカー ■ダブル・ブレイカー。■出た時、ほかのパワー6000のクリーチャーをすべて破壊し、このターンの後に自分の追加ターンを得る。その追加ターン終了時に敗北する。\n■DP殿堂：デッキには1枚まで。' },
+      DM10_BOLVAR: { id:'DM10_BOLVAR', name:'無双竜機ボルバルザーク', civ:'fire', civs:['fire','nature'], type:'creature', cost:7, power:6000, rarity:'VR', pack:'DM10', icon:'dragon', tribes:['armored_dragon','earth_dragon'], speedAttacker:true, wBreaker:true, dpHall:true, onPlay:'bolbalzark', desc:'■スピードアタッカー ■W・ブレイカー。■出た時、ほかのパワー6000のクリーチャーをすべて破壊し、このターンの後に自分の追加ターンを得る。その追加ターン終了時に敗北する。\n■DP殿堂：デッキには1枚まで。' },
 
       // DM-11 聖拳編 第2弾
       DM11_ETERNAL_BLADE: { id:'DM11_ETERNAL_BLADE', name:'英知と追撃の宝剣', civ:'water', civs:['water','dark'], type:'spell', cost:7, power:0, rarity:'SR', pack:'DM11', icon:'sword', onPlay:'eternal_blade', desc:'■相手のクリーチャー2体とマナ2枚を選ぶ。それぞれ相手が1枚を手札へ戻し、残りを墓地へ置く（クリーチャー側は1体破壊）。' },
@@ -1502,16 +1528,16 @@
       DM11_EMERGENCY: { id:'DM11_EMERGENCY', name:'エマージェンシー・タイフーン', civ:'water', civs:['water'], type:'spell', cost:2, power:0, rarity:'C', pack:'DM11', icon:'wave', st:true, onPlay:'draw_2_discard_1', desc:'■S・トリガー。■カードを2枚引き、その後、手札を1枚捨てる。' },
 
       // DM-12 聖拳編 第3弾
-      DM12_DEATH_PHOENIX: { id:'DM12_DEATH_PHOENIX', name:'暗黒王デス・フェニックス', civ:'dark', civs:['dark','fire'], type:'creature', cost:4, power:9000, rarity:'SR', pack:'DM12', icon:'dragon', tribes:['phoenix'], evolution:true, evolutionRequirements:['dragon_zombie','fire_bird'], wBreaker:true, shieldBurn:true, onLeave:'opponent_discard_all', desc:'■進化V：自分のドラゴン・ゾンビ1体とファイアー・バード1体の上に置く。■ダブル・ブレイカー。■このカードが離れた時、相手は手札をすべて捨てる。' },
-      DM12_KUWAKIRI: { id:'DM12_KUWAKIRI', name:'レベリオン・クワキリ', civ:'nature', civs:['nature'], type:'creature', cost:4, power:1000, rarity:'R', pack:'DM12', icon:'beast', tribes:['giant_insect'], powerPerOpponentHand:2000, dynamicWBreakerAt:6000, desc:'■相手の手札1枚につきパワーを+2000。■パワー6000以上ならダブル・ブレイカーを得る。' },
+      DM12_DEATH_PHOENIX: { id:'DM12_DEATH_PHOENIX', name:'暗黒王デス・フェニックス', civ:'dark', civs:['dark','fire'], type:'creature', cost:4, power:9000, rarity:'SR', pack:'DM12', icon:'dragon', tribes:['phoenix'], evolution:true, evolutionRequirements:['dragon_zombie','fire_bird'], wBreaker:true, shieldBurn:true, onLeave:'opponent_discard_all', desc:'■進化V：自分のドラゴン・ゾンビ1体とファイアー・バード1体の上に置く。■W・ブレイカー。■このカードが離れた時、相手は手札をすべて捨てる。' },
+      DM12_KUWAKIRI: { id:'DM12_KUWAKIRI', name:'レベリオン・クワキリ', civ:'nature', civs:['nature'], type:'creature', cost:4, power:1000, rarity:'R', pack:'DM12', icon:'beast', tribes:['giant_insect'], powerPerOpponentHand:2000, dynamicWBreakerAt:6000, desc:'■相手の手札1枚につきパワーを+2000。■パワー6000以上ならW・ブレイカーを得る。' },
       DM12_ZARBA: { id:'DM12_ZARBA', name:'黒神龍ザルバ', civ:'dark', civs:['dark'], type:'creature', cost:4, power:5000, rarity:'C', pack:'DM12', icon:'dragon', tribes:['dragon_zombie'], onPlay:'opponent_draw_1', desc:'■出た時、相手はカードを1枚引く。' },
       DM12_ZOMBIE_BASE: { id:'DM12_ZOMBIE_BASE', name:'冥界のドラゴン・ゾンビ見習い', civ:'dark', civs:['dark'], type:'creature', cost:3, power:2000, rarity:'C', pack:'DM12', icon:'dragon', tribes:['dragon_zombie'], desc:'' },
       DM12_FIREBIRD_BASE: { id:'DM12_FIREBIRD_BASE', name:'火のファイアー・バード見習い', civ:'fire', civs:['fire'], type:'creature', cost:2, power:1000, rarity:'C', pack:'DM12', icon:'flameknight', tribes:['fire_bird'], desc:'' },
 
       // DM-13 聖拳編 第4弾
-      DM13_ETERNAL_PHOENIX: { id:'DM13_ETERNAL_PHOENIX', name:'龍炎鳳エターナル・フェニックス', civ:'fire', civs:['fire'], type:'creature', cost:5, power:11000, rarity:'SR', pack:'DM13', icon:'dragon', tribes:['phoenix'], evolution:true, evolutionRequirements:['fire_bird','armored_dragon'], wBreaker:true, dragonPhoenixAura:true, onLeave:'return_fire_grave', desc:'■進化V：自分のファイアー・バード1体とアーマード・ドラゴン1体の上に置く。■ダブル・ブレイカー。■自分のドラゴンとフェニックスはアンタップ中の相手クリーチャーにも攻撃できる。■離れた時、墓地の進化ではない火のクリーチャーをすべて手札へ戻す。' },
-      DM13_AUZES: { id:'DM13_AUZES', name:'悪魔聖霊アウゼス', civ:'light', civs:['light','dark'], type:'creature', cost:6, power:6500, rarity:'SR', pack:'DM13', icon:'seraph', tribes:['angel_command','demon_command'], sympathyTribes:['angel_command','demon_command'], sympathyMinCost:2, wBreaker:true, desc:'■シンパシー：エンジェル・コマンドまたはデーモン・コマンド（最低コスト2）。■自分の該当種族が攻撃する時、相手のタップ中のクリーチャーを1体破壊する。■ダブル・ブレイカー。' },
-      DM13_DORUGEZA: { id:'DM13_DORUGEZA', name:'剛撃戦攻ドルゲーザ', civ:'water', civs:['water','nature'], type:'creature', cost:8, power:9000, rarity:'SR', pack:'DM13', icon:'beast', tribes:['earth_eater','giant'], sympathyTribes:['earth_eater','giant'], sympathyMinCost:2, wBreaker:true, onPlay:'draw_for_sympathy_tribes', desc:'■シンパシー：アースイーターまたはジャイアント（最低コスト2）。■出た時、自分の該当種族の数だけカードを引いてもよい。■ダブル・ブレイカー。' },
+      DM13_ETERNAL_PHOENIX: { id:'DM13_ETERNAL_PHOENIX', name:'龍炎鳳エターナル・フェニックス', civ:'fire', civs:['fire'], type:'creature', cost:5, power:11000, rarity:'SR', pack:'DM13', icon:'dragon', tribes:['phoenix'], evolution:true, evolutionRequirements:['fire_bird','armored_dragon'], wBreaker:true, dragonPhoenixAura:true, onLeave:'return_fire_grave', desc:'■進化V：自分のファイアー・バード1体とアーマード・ドラゴン1体の上に置く。■W・ブレイカー。■自分のドラゴンとフェニックスはアンタップ中の相手クリーチャーにも攻撃できる。■離れた時、墓地の進化ではない火のクリーチャーをすべて手札へ戻す。' },
+      DM13_AUZES: { id:'DM13_AUZES', name:'悪魔聖霊アウゼス', civ:'light', civs:['light','dark'], type:'creature', cost:6, power:6500, rarity:'SR', pack:'DM13', icon:'seraph', tribes:['angel_command','demon_command'], sympathyTribes:['angel_command','demon_command'], sympathyMinCost:2, wBreaker:true, desc:'■シンパシー：エンジェル・コマンドまたはデーモン・コマンド（最低コスト2）。■自分の該当種族が攻撃する時、相手のタップ中のクリーチャーを1体破壊する。■W・ブレイカー。' },
+      DM13_DORUGEZA: { id:'DM13_DORUGEZA', name:'剛撃戦攻ドルゲーザ', civ:'water', civs:['water','nature'], type:'creature', cost:8, power:9000, rarity:'SR', pack:'DM13', icon:'beast', tribes:['earth_eater','giant'], sympathyTribes:['earth_eater','giant'], sympathyMinCost:2, wBreaker:true, onPlay:'draw_for_sympathy_tribes', desc:'■シンパシー：アースイーターまたはジャイアント（最低コスト2）。■出た時、自分の該当種族の数だけカードを引いてもよい。■W・ブレイカー。' },
       DM13_PACIFIC: { id:'DM13_PACIFIC', name:'パシフィック・チャンピオン', civ:'water', civs:['water'], type:'creature', cost:2, power:5000, rarity:'R', pack:'DM13', icon:'surfer', tribes:['merfolk'], evolution:true, evolutionTribe:'merfolk', pacificChampion:true, desc:'■進化：自分のマーフォーク1体の上に置く。■進化ではないクリーチャーから攻撃されず、進化ではないクリーチャーにブロックされない。' },
       DM13_ARMORED_BASE: { id:'DM13_ARMORED_BASE', name:'紅蓮のアーマード・ドラゴン見習い', civ:'fire', civs:['fire'], type:'creature', cost:4, power:4000, rarity:'C', pack:'DM13', icon:'dragon', tribes:['armored_dragon'], desc:'' }
     };
@@ -1537,10 +1563,10 @@
       { id:'GPT_C12', name:'夜葬の巡回者', type:'creature', cost:5, power:3000, rarity:'C', icon:'skull', slayer:true, desc:'■種族：GPT。■スレイヤー。' },
       { id:'GPT_C13', name:'魂屑の掘削機', type:'creature', cost:5, power:4000, rarity:'C', icon:'mech', gptEffect:{ type:'mill', count:2 }, desc:'■種族：GPT。■出た時、自分の山札の上から2枚を墓地に置く。' },
       { id:'GPT_C14', name:'暗闇の書庫番', type:'creature', cost:5, power:3000, rarity:'C', icon:'ghost', gptEffect:{ type:'recover', filter:'spell', maxCost:3 }, desc:'■種族：GPT。■出た時、墓地からコスト3以下の呪文を1枚手札に戻す。' },
-      { id:'GPT_C15', name:'墓守の装甲兵', type:'creature', cost:6, power:5000, rarity:'C', icon:'mech', wBreaker:true, desc:'■種族：GPT。■ダブル・ブレイカー。' },
+      { id:'GPT_C15', name:'墓守の装甲兵', type:'creature', cost:6, power:5000, rarity:'C', icon:'mech', wBreaker:true, desc:'■種族：GPT。■W・ブレイカー。' },
       { id:'GPT_C16', name:'暗黒の再生兵', type:'creature', cost:6, power:4000, rarity:'C', icon:'demon', gptEffect:{ type:'revive', filter:'gpt', maxCost:2 }, desc:'■種族：GPT。■出た時、墓地からコスト2以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
       { id:'GPT_C17', name:'深墓の記録係', type:'creature', cost:6, power:5000, rarity:'C', icon:'crystal', powerPerGptGrave:500, gptGravePowerCap:3, desc:'■種族：GPT。■自分の墓地にあるGPTクリーチャー1体につき、パワーを+500する（最大+1500）。' },
-      { id:'GPT_C18', name:'奈落の護送巨兵', type:'creature', cost:7, power:6000, rarity:'C', icon:'demon', wBreaker:true, desc:'■種族：GPT。■ダブル・ブレイカー。' },
+      { id:'GPT_C18', name:'奈落の護送巨兵', type:'creature', cost:7, power:6000, rarity:'C', icon:'demon', wBreaker:true, desc:'■種族：GPT。■W・ブレイカー。' },
 
       { id:'GPT_C19', name:'GPT墓穴の収集家', type:'creature', cost:3, power:2000, rarity:'U', icon:'ghost', gptEffect:{ type:'mill', count:2 }, desc:'■種族：GPT。■出た時、自分の山札の上から2枚を墓地に置く。' },
       { id:'GPT_C20', name:'深淵の回収主任', type:'creature', cost:4, power:3000, rarity:'U', icon:'demon', gptEffect:{ type:'recover', filter:'gpt' }, desc:'■種族：GPT。■出た時、墓地からGPTクリーチャーを1体手札に戻す。' },
@@ -1550,20 +1576,20 @@
       { id:'GPT_C24', name:'GPT遺骸兵団', type:'creature', cost:5, power:4000, rarity:'U', icon:'skull', slayer:true, desc:'■種族：GPT。■スレイヤー。' },
       { id:'GPT_C25', name:'冥界の運搬者', type:'creature', cost:6, power:5000, rarity:'U', icon:'demon', gptEffect:{ type:'revive', filter:'gpt', maxCost:3 }, desc:'■種族：GPT。■出た時、墓地からコスト3以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
       { id:'GPT_C26', name:'深淵の処刑係', type:'creature', cost:6, power:5000, rarity:'U', icon:'claw', gptEffect:{ type:'destroy_mill', maxPower:3000, mill:1 }, desc:'■種族：GPT。■出た時、パワー3000以下の相手クリーチャー1体を破壊し、自分の山札の上から1枚を墓地に置く。' },
-      { id:'GPT_C27', name:'墓守の大隊長', type:'creature', cost:7, power:6000, rarity:'U', icon:'demon', wBreaker:true, desc:'■種族：GPT。■ダブル・ブレイカー。' },
+      { id:'GPT_C27', name:'墓守の大隊長', type:'creature', cost:7, power:6000, rarity:'U', icon:'demon', wBreaker:true, desc:'■種族：GPT。■W・ブレイカー。' },
 
       { id:'GPT_C28', name:'黒影の復元士', type:'creature', cost:4, power:3000, rarity:'R', icon:'ghost', gptEffect:{ type:'recover', filter:'gpt', maxCost:3 }, desc:'■種族：GPT。■出た時、墓地からコスト3以下のGPTクリーチャーを1体手札に戻す。' },
       { id:'GPT_C29', name:'冥府の採集王', type:'creature', cost:5, power:4000, rarity:'R', icon:'skull', gptEffect:{ type:'recover', filter:'creature', maxCost:5 }, desc:'■種族：GPT。■出た時、墓地からコスト5以下のクリーチャーを1体手札に戻す。' },
       { id:'GPT_C30', name:'暗黒の再構築者', type:'creature', cost:6, power:5000, rarity:'R', icon:'crystal', gptEffect:{ type:'mill_recover', mill:3, filter:'gpt', maxCost:5 }, desc:'■種族：GPT。■出た時、山札の上から3枚を墓地に置き、墓地からコスト5以下のGPTクリーチャーを1体手札に戻す。' },
       { id:'GPT_C31', name:'魂葬の暗殺者', type:'creature', cost:6, power:5000, rarity:'R', icon:'claw', gptEffect:{ type:'destroy_mill', maxPower:4000, mill:1 }, desc:'■種族：GPT。■出た時、パワー4000以下の相手クリーチャー1体を破壊し、自分の山札の上から1枚を墓地に置く。' },
       { id:'GPT_C32', name:'GPT回収機兵', type:'creature', cost:6, power:5000, rarity:'R', icon:'mech', gptEffect:{ type:'revive', filter:'gpt', maxCost:3 }, desc:'■種族：GPT。■出た時、墓地からコスト3以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
-      { id:'GPT_C33', name:'冥府の記録管理者', type:'creature', cost:7, power:6000, rarity:'R', icon:'ghost', wBreaker:true, gptEffect:{ type:'recover', filter:'spell', maxCost:5 }, desc:'■種族：GPT。■ダブル・ブレイカー。■出た時、墓地からコスト5以下の呪文を1枚手札に戻す。' },
+      { id:'GPT_C33', name:'冥府の記録管理者', type:'creature', cost:7, power:6000, rarity:'R', icon:'ghost', wBreaker:true, gptEffect:{ type:'recover', filter:'spell', maxCost:5 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、墓地からコスト5以下の呪文を1枚手札に戻す。' },
 
-      { id:'GPT_C34', name:'GPT-Ω回収指揮官', type:'creature', cost:6, power:5500, rarity:'VR', icon:'demon', wBreaker:true, gptEffect:{ type:'recover', filter:'gpt', maxCost:5 }, desc:'■種族：GPT。■ダブル・ブレイカー。■出た時、墓地からコスト5以下のGPTクリーチャーを1体手札に戻す。' },
-      { id:'GPT_C35', name:'深淵の再生巨兵', type:'creature', cost:7, power:7000, rarity:'VR', icon:'dragon', wBreaker:true, gptEffect:{ type:'revive', filter:'gpt', maxCost:4 }, desc:'■種族：GPT。■ダブル・ブレイカー。■出た時、墓地からコスト4以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
+      { id:'GPT_C34', name:'GPT-Ω回収指揮官', type:'creature', cost:6, power:5500, rarity:'VR', icon:'demon', wBreaker:true, gptEffect:{ type:'recover', filter:'gpt', maxCost:5 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、墓地からコスト5以下のGPTクリーチャーを1体手札に戻す。' },
+      { id:'GPT_C35', name:'深淵の再生巨兵', type:'creature', cost:7, power:7000, rarity:'VR', icon:'dragon', wBreaker:true, gptEffect:{ type:'revive', filter:'gpt', maxCost:4 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、墓地からコスト4以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
       { id:'GPT_C36', name:'墓界の総監査官', type:'creature', cost:7, power:6500, rarity:'VR', icon:'crystal', gptEffect:{ type:'mill_recover', mill:2, filter:'gpt', maxCost:6 }, desc:'■種族：GPT。■出た時、山札の上から2枚を墓地に置き、墓地からコスト6以下のGPTクリーチャーを1体手札に戻す。' },
-      { id:'GPT_C37', name:'GPT深層処理装置', type:'creature', cost:8, power:8000, rarity:'VR', icon:'mech', wBreaker:true, gptEffect:{ type:'recover_two', filter:'gpt', maxCost:4 }, desc:'■種族：GPT。■ダブル・ブレイカー。■出た時、墓地からコスト4以下のGPTクリーチャーを最大2体手札に戻す。' },
-      { id:'GPT_C38', name:'超深淵 GPT-ゼロ', type:'creature', cost:8, power:9000, rarity:'SR', icon:'dragon', wBreaker:true, gptEffect:{ type:'mill_reanimate', mill:3, filter:'gpt', maxCost:3 }, desc:'■種族：GPT。■ダブル・ブレイカー。■出た時、山札の上から3枚を墓地に置き、墓地からコスト3以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
+      { id:'GPT_C37', name:'GPT深層処理装置', type:'creature', cost:8, power:8000, rarity:'VR', icon:'mech', wBreaker:true, gptEffect:{ type:'recover_two', filter:'gpt', maxCost:4 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、墓地からコスト4以下のGPTクリーチャーを最大2体手札に戻す。' },
+      { id:'GPT_C38', name:'超深淵 GPT-ゼロ', type:'creature', cost:8, power:9000, rarity:'SR', icon:'dragon', wBreaker:true, gptEffect:{ type:'mill_reanimate', mill:3, filter:'gpt', maxCost:3 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、山札の上から3枚を墓地に置き、墓地からコスト3以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
 
       // GPTサポート呪文（12種類）
       { id:'GPT_S01', name:'GPT墓地調査', type:'spell', cost:2, rarity:'C', icon:'skull', gptEffect:{ type:'mill', count:2 }, desc:'■自分の山札の上から2枚を墓地に置く。' },
@@ -1617,11 +1643,53 @@
     const PACK_SETS = {
       DM01: { label: 'DM-01 EXPANSION', name: '超獣覚醒パック', icon: '🐉', description: '第1弾・基本カードを収録' },
       DM02: { label: 'DM-02 EXPANSION', name: '進化獣降臨パック', icon: '🌠', description: '初期カードに合わせた控えめな新規80種類' },
-      DM10_13: { label: 'DM-10〜13 / GPT EXPANSION', name: '聖拳編 総集パック＋GPT', icon: '🌑', description: 'DM10〜DM13の代表カードと、墓地を調査・再利用する闇文明オリジナル種族GPTを50種類収録' }
+      DM10_13: { label: 'DM-10〜13 / GPT EXPANSION', name: '聖拳編 総集パック＋GPT', icon: '🌑', description: 'DM10〜DM13の代表カードと、墓地を調査・再利用する闇文明オリジナル種族GPTを50種類収録' },
+      GPT_X: { label: 'GPT AWAKENING EXPANSION', name: 'GPT覚醒パック', icon: '⚰️', description: 'GPT種族だけを約82種類収録した特別パック。S・トリガーを大量搭載。超低確率で虹色に光るシークレット（SEC）も眠る' }
     };
 
+    // ===== GPT覚醒パック（GPT_E: S・トリガー特化32種 / 強さは既存GPT準拠の軽いインフレ）=====
+    const GPTX_CARD_DEFINITIONS = [
+      // コモン12種
+      { id:'GPT_E01', name:'迎え鐘のGPT', civ:'dark', type:'creature', cost:2, power:1500, rarity:'C', icon:'ghost', st:true, tribes:['gpt'], desc:'■S・トリガー\n■種族：GPT。' },
+      { id:'GPT_E02', name:'葬列の笛吹き', civ:'dark', type:'spell', cost:2, power:0, rarity:'C', icon:'skull', st:true, gptEffect:{ type:'mill', count:1 }, desc:'■S・トリガー\n■自分の山札の上から1枚を墓地に置く。' },
+      { id:'GPT_E03', name:'屍紐の結い手', civ:'dark', type:'creature', cost:3, power:2000, rarity:'C', icon:'claw', tribes:['gpt'], gptEffect:{ type:'recover', filter:'gpt', maxCost:2 }, desc:'■種族：GPT。■出た時、墓地からコスト2以下のGPTクリーチャーを1体手札に戻す。' },
+      { id:'GPT_E04', name:'墓路の見張り番', civ:'dark', type:'creature', cost:3, power:1500, rarity:'C', icon:'ghost', blocker:true, tribes:['gpt'], desc:'■ブロッカー\n■種族：GPT。' },
+      { id:'GPT_E05', name:'黄泉の手引き', civ:'dark', type:'spell', cost:3, power:0, rarity:'C', icon:'ghost', st:true, gptEffect:{ type:'recover', filter:'gpt', maxCost:2 }, desc:'■S・トリガー\n■墓地からコスト2以下のGPTクリーチャーを1体手札に戻す。' },
+      { id:'GPT_E06', name:'骸山の掘削GPT', civ:'dark', type:'creature', cost:4, power:3000, rarity:'C', icon:'mech', tribes:['gpt'], gptEffect:{ type:'mill', count:2 }, desc:'■種族：GPT。■出た時、自分の山札の上から2枚を墓地に置く。' },
+      { id:'GPT_E07', name:'燐火の送りGPT', civ:'dark', type:'creature', cost:4, power:3000, rarity:'C', icon:'ghost', blocker:true, tribes:['gpt'], desc:'■ブロッカー\n■種族：GPT。' },
+      { id:'GPT_E08', name:'墓砂の掃討', civ:'dark', type:'spell', cost:4, power:0, rarity:'C', icon:'claw', st:true, onPlay:'destroy_2000', desc:'■S・トリガー\n■パワー2000以下の相手クリーチャーを1体選び、破壊する。' },
+      { id:'GPT_E09', name:'断罪の拾い手', civ:'dark', type:'creature', cost:5, power:3500, rarity:'C', icon:'claw', tribes:['gpt'], gptEffect:{ type:'destroy_mill', maxPower:3000, mill:1 }, desc:'■種族：GPT。■出た時、パワー3000以下の相手クリーチャー1体を破壊し、自分の山札の上から1枚を墓地に置く。' },
+      { id:'GPT_E10', name:'鎖の呪縛GPT', civ:'dark', type:'creature', cost:5, power:3000, rarity:'C', icon:'ghost', tribes:['gpt'], onPlay:'tap_one', desc:'■種族：GPT。■出た時、相手のアンタップしているクリーチャー1体をタップする。' },
+      { id:'GPT_E11', name:'甦りの石積GPT', civ:'dark', type:'creature', cost:6, power:4500, rarity:'C', icon:'demon', tribes:['gpt'], gptEffect:{ type:'revive', filter:'gpt', maxCost:3 }, desc:'■種族：GPT。■出た時、墓地からコスト3以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
+      { id:'GPT_E12', name:'帰還の墓標', civ:'dark', type:'spell', cost:6, power:0, rarity:'C', icon:'ghost', st:true, onPlay:'bounce_one', desc:'■S・トリガー\n■相手のクリーチャーを1体選び、持ち主の手札に戻す。' },
+      // アンコモン10種
+      { id:'GPT_E13', name:'疾走する亡骸GPT', civ:'dark', type:'creature', cost:2, power:1000, rarity:'U', icon:'skull', st:true, speedAttacker:true, tribes:['gpt'], desc:'■S・トリガー\n■スピードアタッカー\n■種族：GPT。' },
+      { id:'GPT_E14', name:'刻印の書写GPT', civ:'dark', type:'creature', cost:3, power:2500, rarity:'U', icon:'mech', st:true, tribes:['gpt'], gptEffect:{ type:'mill', count:2 }, desc:'■S・トリガー\n■種族：GPT。■出た時、自分の山札の上から2枚を墓地に置く。' },
+      { id:'GPT_E15', name:'回収屋の元締め', civ:'dark', type:'creature', cost:4, power:3500, rarity:'U', icon:'crystal', tribes:['gpt'], gptEffect:{ type:'recover', filter:'gpt', maxCost:3 }, desc:'■種族：GPT。■出た時、墓地からコスト3以下のGPTクリーチャーを1体手札に戻す。' },
+      { id:'GPT_E16', name:'石棺の衛士GPT', civ:'dark', type:'creature', cost:4, power:3000, rarity:'U', icon:'ghost', blocker:true, tribes:['gpt'], desc:'■ブロッカー\n■種族：GPT。' },
+      { id:'GPT_E17', name:'冥界の知らせ', civ:'dark', type:'spell', cost:4, power:0, rarity:'U', icon:'crystal', st:true, onPlay:'draw_1', desc:'■S・トリガー\n■カードを1枚引く。' },
+      { id:'GPT_E18', name:'墓穴の整理人', civ:'dark', type:'creature', cost:5, power:4000, rarity:'U', icon:'crystal', tribes:['gpt'], gptEffect:{ type:'mill_recover', mill:2, filter:'gpt', maxCost:4 }, desc:'■種族：GPT。■出た時、山札の上から2枚を墓地に置き、墓地からコスト4以下のGPTクリーチャーを1体手札に戻す。' },
+      { id:'GPT_E19', name:'眠り誘う霧GPT', civ:'dark', type:'creature', cost:5, power:3500, rarity:'U', icon:'smoke', tribes:['gpt'], onPlay:'tap_all', desc:'■種族：GPT。■出た時、相手のクリーチャーをすべてタップする。' },
+      { id:'GPT_E20', name:'古魂の呼び声', civ:'dark', type:'spell', cost:5, power:0, rarity:'U', icon:'ghost', st:true, gptEffect:{ type:'recover', filter:'creature', maxCost:4 }, desc:'■S・トリガー\n■墓地からコスト4以下のクリーチャーを1体手札に戻す。' },
+      { id:'GPT_E21', name:'破墓の鉄槌GPT', civ:'dark', type:'creature', cost:6, power:4500, rarity:'U', icon:'demon', wBreaker:true, tribes:['gpt'], gptEffect:{ type:'mill', count:2 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、自分の山札の上から2枚を墓地に置く。' },
+      { id:'GPT_E22', name:'怨念の斬刑GPT', civ:'dark', type:'creature', cost:6, power:4000, rarity:'U', icon:'skull', slayer:true, tribes:['gpt'], gptEffect:{ type:'mill', count:1 }, desc:'■種族：GPT。■スレイヤー。■出た時、自分の山札の上から1枚を墓地に置く。' },
+      // レア6種
+      { id:'GPT_E23', name:'白骨の勇GPT', civ:'dark', type:'creature', cost:3, power:2000, rarity:'R', icon:'claw', st:true, wBreaker:true, tribes:['gpt'], desc:'■S・トリガー\n■W・ブレイカー\n■種族：GPT。' },
+      { id:'GPT_E24', name:'蘇生機GPT・零式', civ:'dark', type:'creature', cost:4, power:3000, rarity:'R', icon:'mech', tribes:['gpt'], gptEffect:{ type:'revive', filter:'gpt', maxCost:2 }, desc:'■種族：GPT。■出た時、墓地からコスト2以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
+      { id:'GPT_E25', name:'霊廟の門番GPT', civ:'dark', type:'creature', cost:5, power:4000, rarity:'R', icon:'ghost', blocker:true, tribes:['gpt'], gptEffect:{ type:'recover', filter:'gpt', maxCost:3 }, desc:'■ブロッカー\n■種族：GPT。■出た時、墓地からコスト3以下のGPTクリーチャーを1体手札に戻す。' },
+      { id:'GPT_E26', name:'葬送の一刀', civ:'dark', type:'spell', cost:5, power:0, rarity:'R', icon:'claw', st:true, gptEffect:{ type:'destroy_mill', maxPower:4000, mill:1 }, desc:'■S・トリガー\n■パワー4000以下の相手クリーチャー1体を破壊し、自分の山札の上から1枚を墓地に置く。' },
+      { id:'GPT_E27', name:'墓王の近衛GPT', civ:'dark', type:'creature', cost:6, power:4000, rarity:'R', icon:'crystal', wBreaker:true, slayer:true, tribes:['gpt'], powerPerGptGrave:500, gptGravePowerCap:4, desc:'■種族：GPT。■自分の墓地にあるGPTクリーチャー1体につき、パワーを+500する（最大+2000）。■W・ブレイカー。■スレイヤー。' },
+      { id:'GPT_E28', name:'百鬼夜行の統GPT', civ:'dark', type:'creature', cost:7, power:6000, rarity:'R', icon:'demon', wBreaker:true, tribes:['gpt'], gptEffect:{ type:'revive', filter:'gpt', maxCost:3 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、墓地からコスト3以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
+      // ベリーレア2種
+      { id:'GPT_E29', name:'閃墓の刺客GPT', civ:'dark', type:'creature', cost:5, power:4000, rarity:'VR', icon:'claw', st:true, wBreaker:true, tribes:['gpt'], gptEffect:{ type:'mill', count:1 }, desc:'■S・トリガー\n■W・ブレイカー\n■種族：GPT。■出た時、自分の山札の上から1枚を墓地に置く。' },
+      { id:'GPT_E30', name:'葬天の巨神GPT', civ:'dark', type:'creature', cost:8, power:7000, rarity:'VR', icon:'mech', wBreaker:true, tribes:['gpt'], gptEffect:{ type:'revive', filter:'gpt', maxCost:4 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、墓地からコスト4以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
+      // シークレット（SEC）2種: SRの約3分の1の確率でSRの代わりに出る
+      { id:'GPT_SEC1', name:'冥界の墓守神ゴルゴネス', civ:'dark', type:'creature', cost:8, power:8000, rarity:'SR', sec:true, icon:'demon', wBreaker:true, tribes:['gpt'], gptEffect:{ type:'revive', filter:'gpt', maxCost:5 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、墓地からコスト5以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
+      { id:'GPT_SEC2', name:'葬墓神GPTエテルナ', civ:'dark', type:'creature', cost:6, power:5000, rarity:'SR', sec:true, icon:'ghost', blocker:true, tribes:['gpt'], powerPerGptGrave:500, gptGravePowerCap:4, gptEffect:{ type:'recover', filter:'gpt', maxCost:4 }, desc:'■ブロッカー\n■種族：GPT。■自分の墓地にあるGPTクリーチャー1体につき、パワーを+500する（最大+2000）。■出た時、墓地からコスト4以下のGPTクリーチャーを1体手札に戻す。' }
+    ];
+    GPTX_CARD_DEFINITIONS.forEach(card => { card.pack = 'GPT_X'; CARDS_DB[card.id] = card; });
     const GPT_CARD_IDS = Object.keys(CARDS_DB).filter(id => id.startsWith('GPT_'));
-    if (GPT_CARD_IDS.length !== 50) throw new Error(`GPT card pool mismatch: ${GPT_CARD_IDS.length}`);
+    if (GPT_CARD_IDS.length !== 82) throw new Error(`GPT card pool mismatch: ${GPT_CARD_IDS.length}`);
     if (Object.values(CARDS_DB).some(card => card.pack === 'DM10' || card.pack === 'DM11' || card.pack === 'DM12' || card.pack === 'DM13')) {
       throw new Error('DM10-DM13 cards must use the combined pack');
     }
@@ -1661,6 +1729,25 @@
           'L1','L1','L2','L2','L3','L3','N1','N1','N2','N2'
         ]
       },
+      gpt: {
+        name: '闇の墓荒らしGPT',
+        reward: 40,
+        deck: [
+          'GPT_C02','GPT_C02','GPT_C02',
+          'GPT_C05','GPT_C05','GPT_C05',
+          'GPT_C07','GPT_C07','GPT_C07','GPT_C07',
+          'GPT_C10','GPT_C10','GPT_C10','GPT_C10',
+          'GPT_C11','GPT_C11','GPT_C11','GPT_C11',
+          'GPT_C16','GPT_C16','GPT_C16','GPT_C16',
+          'GPT_C18','GPT_C18','GPT_C18','GPT_C18',
+          'GPT_C20','GPT_C20',
+          'GPT_C25','GPT_C25','GPT_C25',
+          'GPT_S09','GPT_S09','GPT_S09',
+          'GPT_C29','GPT_C29',
+          'GPT_C31','GPT_C31',
+          'GPT_C32','GPT_C32'
+        ]
+      },
       hard: {
         name: '伝説のデュエリスト',
         reward: 40,
@@ -1678,47 +1765,61 @@
        3. 美麗インラインSVGカードアートワーク生成（外部画像URL不要）
     ========================================================================= */
     function getCardSvgArt(card) {
+      // カードごとに固有のシードを持つ抽象アートを生成（同一カードは常に同じ絵になる）
+      let seed = 0;
+      const idStr = String(card.id || 'unknown');
+      for (let i = 0; i < idStr.length; i++) seed = (seed * 31 + idStr.charCodeAt(i)) >>> 0;
+      const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
       const c = CIV_META[card.civ].color;
-      const icons = {
-        dragon: `<path d="M20 70 Q35 25 65 20 Q55 40 78 35 Q62 55 82 68 Q55 62 48 82 Q36 65 20 70 Z" fill="${c}" opacity="0.9"/><circle cx="52" cy="38" r="4" fill="#fff"/>`,
-        seraph: `<path d="M50 16 L62 45 L88 38 L66 60 L74 84 L50 70 L26 84 L34 60 L12 38 L38 45 Z" fill="${c}" stroke="#fff" stroke-width="2"/>`,
-        seadragon: `<path d="M18 65 C25 25, 75 20, 82 50 C70 42, 60 60, 78 75 C55 82, 32 75, 18 65 Z" fill="${c}" stroke="#bae6fd" stroke-width="2"/><circle cx="62" cy="40" r="4" fill="#fff"/>`,
-        demon: `<path d="M24 22 L42 38 L50 18 L58 38 L76 22 L68 58 L50 84 L32 58 Z" fill="${c}" stroke="#f5d0fe" stroke-width="2"/><circle cx="41" cy="52" r="4" fill="#fde047"/><circle cx="59" cy="52" r="4" fill="#fde047"/>`,
-        titan: `<rect x="34" y="42" width="32" height="38" rx="6" fill="#166534" stroke="${c}" stroke-width="3"/><circle cx="50" cy="34" r="22" fill="${c}" opacity="0.88"/><circle cx="43" cy="32" r="3" fill="#fff"/><circle cx="57" cy="32" r="3" fill="#fff"/>`,
-        shield: `<path d="M50 16 L78 28 V52 C78 68 64 80 50 86 C36 80 22 68 22 52 V28 Z" fill="${c}" opacity="0.85" stroke="#fff" stroke-width="2.5"/>`,
-        knight: `<polygon points="50,15 72,38 64,80 36,80 28,38" fill="${c}" stroke="#fff" stroke-width="2"/><line x1="50" y1="26" x2="50" y2="72" stroke="#fff" stroke-width="3"/>`,
-        spark: `<polygon points="54,12 28,52 48,52 42,88 74,44 52,44" fill="#fef08a" stroke="#fff" stroke-width="2"/>`,
-        angel: `<path d="M14 40 Q32 18 50 45 Q68 18 86 40 Q72 68 50 58 Q28 68 14 40 Z" fill="${c}" stroke="#fff" stroke-width="2"/><circle cx="50" cy="30" r="9" fill="#fff"/>`,
-        mermaid: `<path d="M50 18 C65 32 72 52 50 84 C28 52 35 32 50 18 Z" fill="${c}" stroke="#e0f2fe" stroke-width="2"/>`,
-        wave: `<path d="M14 58 Q30 22 50 48 T86 44 Q74 78 46 74 T14 58 Z" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`,
-        crystal: `<polygon points="50,14 74,46 50,86 26,46" fill="${c}" stroke="#fff" stroke-width="2.5" opacity="0.9"/>`,
-        surfer: `<path d="M16 70 Q50 38 84 68" stroke="#bae6fd" stroke-width="5" fill="none"/><polygon points="50,20 68,54 32,54" fill="${c}" stroke="#fff" stroke-width="2"/>`,
-        skull: `<circle cx="50" cy="44" r="24" fill="${c}" stroke="#f3e8ff" stroke-width="2"/><circle cx="41" cy="42" r="5" fill="#0f172a"/><circle cx="59" cy="42" r="5" fill="#0f172a"/><rect x="40" y="64" width="20" height="14" rx="3" fill="${c}"/>`,
-        ghost: `<path d="M26 78 V44 A24 24 0 0 1 74 44 V78 L62 68 L50 78 L38 68 Z" fill="${c}" opacity="0.88" stroke="#e9d5ff" stroke-width="2"/>`,
-        smoke: `<circle cx="38" cy="54" r="18" fill="${c}" opacity="0.75"/><circle cx="58" cy="46" r="22" fill="${c}" opacity="0.85"/><circle cx="48" cy="64" r="16" fill="#581c87"/>`,
-        hand: `<path d="M30 82 L26 42 L36 38 L38 56 L42 22 L52 22 L52 54 L58 26 L68 28 L64 58 L76 42 L82 48 L66 82 Z" fill="${c}" stroke="#f5d0fe" stroke-width="2"/>`,
-        claw: `<path d="M22 24 L46 76 M44 18 L60 80 M66 24 L74 74" stroke="${c}" stroke-width="7" stroke-linecap="round"/>`,
-        flameknight: `<path d="M50 14 C72 34 78 62 50 86 C22 62 28 34 50 14 Z" fill="${c}" stroke="#fef08a" stroke-width="2"/><polygon points="50,34 62,64 38,64" fill="#fde047"/>`,
-        hammer: `<rect x="45" y="40" width="10" height="44" fill="#cbd5e1"/><rect x="20" y="18" width="60" height="26" rx="4" fill="${c}" stroke="#fde047" stroke-width="2"/>`,
-        tornado: `<path d="M22 24 H78 L64 46 H36 L58 66 H42 L50 84" fill="none" stroke="${c}" stroke-width="6" stroke-linejoin="round"/>`,
-        mech: `<polygon points="50,16 78,34 70,78 30,78 22,34" fill="${c}" stroke="#fde047" stroke-width="2.5"/><rect x="36" y="38" width="28" height="10" fill="#38bdf8"/>`,
-        fairy: `<circle cx="50" cy="48" r="10" fill="#fef08a"/><ellipse cx="32" cy="42" rx="16" ry="9" transform="rotate(-20 32 42)" fill="${c}" opacity="0.85"/><ellipse cx="68" cy="42" rx="16" ry="9" transform="rotate(20 68 42)" fill="${c}" opacity="0.85"/>`,
-        bronze: `<polygon points="50,18 76,42 66,80 34,80 24,42" fill="#b45309" stroke="${c}" stroke-width="3"/><circle cx="50" cy="48" r="10" fill="${c}"/>`,
-        trap: `<circle cx="50" cy="50" r="30" fill="none" stroke="${c}" stroke-width="5" stroke-dasharray="10 6"/><circle cx="50" cy="50" r="14" fill="${c}"/>`,
-        sword: `<path d="M68 14 L82 18 L44 61 L39 82 L18 88 L24 66 L45 61 Z" fill="${c}" stroke="#fff" stroke-width="3"/><path d="M42 65 L57 80" stroke="#fde68a" stroke-width="5"/>`,
-        beast: `<polygon points="24,24 44,44 56,44 76,24 68,74 50,84 32,74" fill="${c}" stroke="#dcfce7" stroke-width="2"/><polygon points="38,56 44,74 48,56" fill="#fff"/><polygon points="52,56 56,74 62,56" fill="#fff"/>`
+      const lite = card.civ === 'light' ? '#fef9c3' : card.civ === 'water' ? '#bae6fd'
+        : card.civ === 'dark' ? '#f5d0fe' : card.civ === 'fire' ? '#fde047' : '#dcfce7';
+
+      // 背景レイヤー：幾何学シェイプを重ねて風景のような奥行きを作る
+      let shapes = '';
+      const shapeCount = 6 + Math.floor(rand() * 5);
+      for (let i = 0; i < shapeCount; i++) {
+        const cx = (12 + rand() * 76).toFixed(1);
+        const cy = (12 + rand() * 76).toFixed(1);
+        const r = (7 + rand() * 27).toFixed(1);
+        const op = (0.12 + rand() * 0.45).toFixed(2);
+        const rot = Math.floor(rand() * 360);
+        const kind = Math.floor(rand() * 5);
+        if (kind === 0) shapes += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${c}" opacity="${op}"/>`;
+        else if (kind === 1) shapes += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${c}" stroke-width="${(1 + rand() * 3).toFixed(1)}" opacity="${op}"/>`;
+        else if (kind === 2) shapes += `<rect x="${(parseFloat(cx) - parseFloat(r)).toFixed(1)}" y="${(parseFloat(cy) - parseFloat(r)).toFixed(1)}" width="${(parseFloat(r) * 2).toFixed(1)}" height="${(parseFloat(r) * 2).toFixed(1)}" rx="${(parseFloat(r) / 4).toFixed(1)}" fill="${c}" opacity="${op}" transform="rotate(${rot} ${cx} ${cy})"/>`;
+        else if (kind === 3) shapes += `<polygon points="${(parseFloat(cx) - parseFloat(r)).toFixed(1)},${(parseFloat(cy) + parseFloat(r) * 0.6).toFixed(1)} ${cx},${(parseFloat(cy) - parseFloat(r)).toFixed(1)} ${(parseFloat(cx) + parseFloat(r)).toFixed(1)},${(parseFloat(cy) + parseFloat(r) * 0.6).toFixed(1)}" fill="${c}" opacity="${op}" transform="rotate(${rot} ${cx} ${cy})"/>`;
+        else shapes += `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${(parseFloat(r) * 0.45).toFixed(1)}" fill="none" stroke="${lite}" stroke-width="1.5" opacity="${op}" transform="rotate(${rot} ${cx} ${cy})"/>`;
+      }
+      // 星空のきらめき
+      let stars = '';
+      for (let i = 0; i < 8; i++) {
+        stars += `<circle cx="${(rand() * 100).toFixed(1)}" cy="${(rand() * 100).toFixed(1)}" r="${(0.6 + rand() * 1.2).toFixed(1)}" fill="#fff" opacity="${(0.3 + rand() * 0.5).toFixed(2)}"/>`;
+      }
+      // 種族・役割を表す絵文字（カードの見分けやすさ重視）
+      const ICON_EMOJI = {
+        dragon: '🐉', seadragon: '🐉', demon: '👹', ghost: '👻', mech: '🤖',
+        skull: '💀', crystal: '💎', claw: '🐾', wave: '🌊', beast: '🦁',
+        sword: '⚔️', surfer: '🏄', shield: '🛡️', seraph: '👼', angel: '👼',
+        flameknight: '🔥', fairy: '🧚', trap: '🪤', tornado: '🌪️', titan: '🗿',
+        spark: '⚡', smoke: '💨', mermaid: '🧜', knight: '🤺', hand: '🖐️',
+        hammer: '🔨', bronze: '🥉'
       };
+      const CIV_EMOJI = { light: '👼', water: '💧', dark: '👻', fire: '🔥', nature: '🌿' };
+      const em = ICON_EMOJI[card.icon] || CIV_EMOJI[card.civ] || '🃏';
+      // 中央エンブレム（絵文字＋背景リング）
+      const emblem = `<circle cx="50" cy="50" r="19" fill="#020617" opacity="0.62"/><circle cx="50" cy="50" r="19" fill="none" stroke="${c}" stroke-width="2"/><text x="50" y="51" font-size="26" text-anchor="middle" dominant-baseline="central">${em}</text>`;
       return `
         <svg viewBox="0 0 100 100" class="w-full h-full">
           <defs>
-            <radialGradient id="g-${card.id}" cx="50%" cy="45%" r="55%">
-              <stop offset="0%" stop-color="${c}" stop-opacity="0.45"/>
-              <stop offset="100%" stop-color="#020617" stop-opacity="0.95"/>
+            <radialGradient id="g-${card.id}" cx="50%" cy="42%" r="62%">
+              <stop offset="0%" stop-color="${c}" stop-opacity="0.55"/>
+              <stop offset="100%" stop-color="#020617" stop-opacity="0.96"/>
             </radialGradient>
           </defs>
           <rect width="100" height="100" fill="url(#g-${card.id})"/>
-          <circle cx="50" cy="50" r="42" fill="none" stroke="${c}" stroke-opacity="0.25" stroke-width="1.5" stroke-dasharray="4 4"/>
-          ${icons[card.icon] || icons.crystal}
+          ${shapes}
+          ${stars}
+          ${emblem}
         </svg>
       `;
     }
@@ -1770,7 +1871,6 @@
         userData.savedDecks[0] = { name: 'メインデッキ', cards: [...(userData.deck || STARTER_DECK)] };
       }
       userData.activeDeckSlot = active;
-      userData.savedDecks[active].cards = [...(userData.deck || userData.savedDecks[active].cards || STARTER_DECK)];
       userData.savedDecks.forEach((slot, index) => {
         if (!slot || !Array.isArray(slot.cards)) userData.savedDecks[index] = null;
         else {
@@ -1814,11 +1914,9 @@
 
     function saveUserData() {
       if (Array.isArray(userData.savedDecks)) {
-        const active = Number.isInteger(userData.activeDeckSlot) ? userData.activeDeckSlot : 0;
-        if (active >= 0 && active < DECK_SLOT_COUNT) {
-          if (!userData.savedDecks[active]) userData.savedDecks[active] = { name: `デッキ${active + 1}`, cards: [] };
-          userData.savedDecks[active].cards = [...userData.deck];
-        }
+        // 編集中デッキの実データは userData.deck をそのまま保存。
+        // 保存枠への反映は「この枠に保存」ボタンでのみ行う（暗黙の上書きはしない）。
+        while (userData.savedDecks.length < DECK_SLOT_COUNT) userData.savedDecks.push(null);
       }
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(userData)); } catch (e) {}
       updateHomeHeader();
@@ -1862,7 +1960,7 @@
       userData.deck = [...slot.cards];
       saveUserData();
       renderDeckBuilder();
-      showToast(`「${slot.name}」に切り替えました`, 'success');
+      showToast(`「${slot.name}」（${slot.cards.length}枚）に切り替えました`, 'success');
     }
 
     function saveCurrentDeckToSelectedSlot() {
@@ -2167,7 +2265,7 @@
     function selectDifficulty(diff) {
       SoundFX.click();
       selectedDifficulty = diff;
-      ['easy', 'normal', 'hard'].forEach(d => {
+      ['easy', 'normal', 'hard', 'gpt'].forEach(d => {
         const btn = document.getElementById(`diff-${d}`);
         if (d === diff) {
           btn.className = 'diff-btn text-left p-3 rounded-xl border-2 border-sky-400 bg-sky-950/70 shadow-lg transition';
@@ -2255,6 +2353,7 @@
       div.dataset.civ = card.civ;
       if (card.rarity === 'SR' && (size === 'large' || opts.showGlow)) div.classList.add('sr-glow');
       if (card.rarity === 'VR' && (size === 'large' || opts.showGlow)) div.classList.add('vr-glow');
+      if (card.sec && (size === 'large' || opts.showGlow)) div.classList.add('sec-glow');
 
       const civColor = CIV_META[card.civ].color;
       const cardCivs = getCardCivs(card);
@@ -2276,14 +2375,15 @@
       if (card.slayer) tagsHtml += `<span class="px-1 py-[1px] rounded bg-purple-600 text-white font-black text-[8px] ${isLarge ? 'text-[10px] px-1.5' : ''}">殺</span>`;
       if (card.evolution) tagsHtml += `<span class="px-1 py-[1px] rounded bg-fuchsia-500 text-white font-black text-[8px] ${isLarge ? 'text-[10px] px-1.5' : ''}">進化</span>`;
       if ((card.tribes || []).includes('gpt') || card.gptSupport) tagsHtml += `<span class="px-1 py-[1px] rounded bg-violet-500 text-white font-black text-[8px] ${isLarge ? 'text-[10px] px-1.5' : ''}">GPT</span>`;
+      if (card.sec) tagsHtml += `<span class="sec-badge px-1 py-[1px] rounded font-black text-[8px] ${isLarge ? 'text-[10px] px-1.5' : ''}">SEC</span>`;
 
       div.innerHTML = `
         <!-- 上部：コスト丸＋レアリティ -->
         <div class="absolute top-1 left-1 z-10 w-5 h-5 ${isLarge ? 'w-8 h-8 text-base' : 'text-[11px]'} rounded-full flex items-center justify-center font-cyber font-black text-slate-950 border border-white shadow" style="${civBadgeStyle}">
           ${card.cost}
         </div>
-        <div class="absolute top-1 right-1 z-10 px-1 rounded bg-slate-950/80 border border-white/25 font-cyber font-black ${isLarge ? 'text-xs px-1.5' : 'text-[8px]'} ${card.rarity==='SR'?'text-amber-300':card.rarity==='VR'?'text-purple-300':'text-slate-300'}">
-          ${card.rarity}
+        <div class="absolute top-1 right-1 z-10 px-1 rounded bg-slate-950/80 border border-white/25 font-cyber font-black ${isLarge ? 'text-xs px-1.5' : 'text-[8px]'} ${card.sec ? 'sec-text' : card.rarity==='SR'?'text-amber-300':card.rarity==='VR'?'text-purple-300':'text-slate-300'}">
+          ${card.sec ? 'SEC' : card.rarity}
         </div>
 
         <!-- アートワーク -->
@@ -2320,7 +2420,7 @@
       document.getElementById('pack-series-label').textContent = config.label;
       document.getElementById('pack-name-label').textContent = config.name;
       document.getElementById('pack-art-label').textContent = config.icon;
-      const packIds = ALL_CARD_IDS.filter(id => CARDS_DB[id].pack === packSet);
+      const packIds = packSet === 'GPT_X' ? GPT_CARD_IDS : ALL_CARD_IDS.filter(id => CARDS_DB[id].pack === packSet);
       document.getElementById('pack-description-label').textContent = `5枚入り / ${packIds.length}種類`;
       document.getElementById('pack-set-description').textContent = `${config.description}。1パック5枚入り。SRが出ると虹色フラッシュ＆ファンファーレ！`;
       document.querySelectorAll('[data-pack-set]').forEach(btn => {
@@ -2332,7 +2432,8 @@
       const cover = document.getElementById('pack-cover');
       cover.classList.toggle('border-fuchsia-200', packSet === 'DM02');
       cover.classList.toggle('border-violet-200', packSet === 'DM10_13');
-      cover.classList.toggle('border-amber-200', packSet !== 'DM02' && packSet !== 'DM10_13');
+      cover.classList.toggle('border-emerald-200', packSet === 'GPT_X');
+      cover.classList.toggle('border-amber-200', packSet !== 'DM02' && packSet !== 'DM10_13' && packSet !== 'GPT_X');
     }
 
     function resetPackStage(silent = false) {
@@ -2343,28 +2444,21 @@
     }
 
     function rollSingleCard(packSet = selectedPackSet) {
-      const packIds = ALL_CARD_IDS.filter(id => CARDS_DB[id].pack === packSet);
+      let packIds = packSet === 'GPT_X' ? GPT_CARD_IDS.slice() : ALL_CARD_IDS.filter(id => CARDS_DB[id].pack === packSet);
       if (packIds.length === 0) return ALL_CARD_IDS[Math.floor(Math.random() * ALL_CARD_IDS.length)];
+      // 全パック共通レアリティ率: SR1.5% / VR4.5% / R12% / U30% / C52%
       let poolRarity = 'C';
       const r = Math.random();
-      if (packSet === 'DM02') {
-        if (r < 0.0625) poolRarity = 'SR';
-        else if (r < 0.125) poolRarity = 'VR';
-        else if (r < 0.375) poolRarity = 'R';
-        else if (r < 0.625) poolRarity = 'U';
-      } else if (packSet === 'DM01') {
-        if (r < 0.11) poolRarity = 'SR';
-        else if (r < 0.28) poolRarity = 'VR';
-        else if (r < 0.58) poolRarity = 'R';
-      } else {
-        // DM10〜DM13合同＋GPTはC43% / U28% / R18% / VR8% / SR3%。
-        // そのレアリティが未収録の場合は、その弾の登録カードから抽選する。
-        if (r < 0.03) poolRarity = 'SR';
-        else if (r < 0.11) poolRarity = 'VR';
-        else if (r < 0.29) poolRarity = 'R';
-        else if (r < 0.57) poolRarity = 'U';
-      }
+      if (r < 0.015) poolRarity = 'SR';
+      else if (r < 0.06) poolRarity = 'VR';
+      else if (r < 0.18) poolRarity = 'R';
+      else if (r < 0.48) poolRarity = 'U';
+      // シークレット（SEC）: SR枠の約3分の1（全体の約0.5%）でSRの代わりに出る
+      if (poolRarity === 'SR' && Math.random() < 0.34) poolRarity = 'SEC';
+      // そのレアリティが未収録の場合は、その弾の登録カードから抽選する。
       let pool = packIds.filter(id => CARDS_DB[id].rarity === poolRarity);
+      if (pool.length === 0 && poolRarity === 'SEC') pool = packIds.filter(id => CARDS_DB[id].rarity === 'SR' && CARDS_DB[id].sec);
+      if (pool.length === 0 && poolRarity === 'SEC') pool = packIds.filter(id => CARDS_DB[id].rarity === 'SR');
       if (pool.length === 0) pool = packIds;
       return pool[Math.floor(Math.random() * pool.length)];
     }
@@ -2379,11 +2473,13 @@
       userData.gold -= price;
       const pulled = [];
       let hasSR = false;
+      let hasSEC = false;
       for (let p = 0; p < count; p++) {
         for (let i = 0; i < 5; i++) {
           const cid = rollSingleCard(selectedPackSet);
           pulled.push(cid);
           if (CARDS_DB[cid].rarity === 'SR') hasSR = true;
+          if (CARDS_DB[cid].sec) hasSEC = true;
           userData.collection[cid] = Math.min(99, (userData.collection[cid] || 0) + 1);
         }
       }
@@ -2393,7 +2489,7 @@
 
       document.getElementById('pack-buy-stage').classList.add('hidden');
       document.getElementById('pack-result-stage').classList.remove('hidden');
-      document.getElementById('pack-result-title').textContent = hasSR ? `⚡ ${PACK_SETS[selectedPackSet].name} / SUPER RARE!! ⚡` : `${PACK_SETS[selectedPackSet].name} / ${count} PACK OPENED!`;
+      document.getElementById('pack-result-title').textContent = hasSEC ? `🌈 ${PACK_SETS[selectedPackSet].name} / SECRET RARE!! 🌈` : hasSR ? `⚡ ${PACK_SETS[selectedPackSet].name} / SUPER RARE!! ⚡` : `${PACK_SETS[selectedPackSet].name} / ${count} PACK OPENED!`;
 
       const grid = document.getElementById('pack-cards-grid');
       grid.innerHTML = '';
@@ -2420,7 +2516,10 @@
           wrap.style.transition = 'all 0.28s cubic-bezier(0.2, 0.9, 0.3, 1.2)';
           wrap.style.opacity = '1';
           wrap.style.transform = 'scale(1) translateY(0)';
-          if (card.rarity === 'SR') {
+          if (card.sec) {
+            SoundFX.packOpen(true);
+            spawnShardsAtElement(wrap, '#e879f9', 24);
+          } else if (card.rarity === 'SR') {
             SoundFX.effect();
             spawnShardsAtElement(wrap, '#facc15', 14);
           }
@@ -2579,7 +2678,7 @@
       const queryWords = deckSearchState.query.trim().toLocaleLowerCase('ja').split(/\s+/).filter(Boolean);
       const minCost = deckSearchState.minCost === '' ? null : Number(deckSearchState.minCost);
       const maxCost = deckSearchState.maxCost === '' ? null : Number(deckSearchState.maxCost);
-      const rarityRank = { C: 1, U: 2, R: 3, VR: 4, SR: 5 };
+      const rarityRank = { C: 1, U: 2, R: 3, VR: 4, SR: 5, SEC: 6 };
       const packOf = card => card.pack || 'DM01';
       const tribeText = tribe => TRIBE_LABELS[tribe] || tribe;
       let filteredIds = ALL_CARD_IDS.filter(id => {
@@ -2600,7 +2699,7 @@
           const tribes = `${(card.tribes || []).map(tribeText).join(' ')} ${getCardTribeDisplay(card)}`;
           const abilityTags = [
             card.evolution ? '進化' : '', card.st ? 'S・トリガー Sトリガー' : '',
-            card.blocker ? 'ブロッカー' : '', card.wBreaker ? 'ダブル・ブレイカー' : '',
+            card.blocker ? 'ブロッカー' : '', card.wBreaker ? 'W・ブレイカー' : '',
             card.speedAttacker ? 'スピードアタッカー SA' : '', card.slayer ? 'スレイヤー' : '',
             card.dpHall ? 'DP殿堂' : '', card.gptSupport || (card.tribes || []).includes('gpt') ? 'GPT' : ''
           ].join(' ');
@@ -2755,7 +2854,7 @@
       if (card.st) tags.push('<span class="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-black text-[9px]">S・トリガー</span>');
       if (card.blocker) tags.push('<span class="badge-blocker px-1.5 py-0.5 rounded text-white font-black text-[9px]">ブロッカー</span>');
       if (card.speedAttacker) tags.push('<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white font-black text-[9px]">SA</span>');
-      if (card.wBreaker) tags.push('<span class="px-1.5 py-0.5 rounded bg-orange-500 text-white font-black text-[9px]">ダブル・ブレイカー</span>');
+      if (card.wBreaker) tags.push('<span class="px-1.5 py-0.5 rounded bg-orange-500 text-white font-black text-[9px]">W・ブレイカー</span>');
       if (card.slayer) tags.push('<span class="px-1.5 py-0.5 rounded bg-purple-600 text-white font-black text-[9px]">スレイヤー</span>');
       if (card.unblockable) tags.push('<span class="px-1.5 py-0.5 rounded bg-cyan-500 text-slate-950 font-black text-[9px]">ブロックされない</span>');
       if (card.cantAttackPlayer) tags.push('<span class="px-1.5 py-0.5 rounded bg-slate-700 text-slate-200 font-bold text-[9px]">攻撃不可(相手)</span>');
@@ -4172,6 +4271,10 @@
         own.battle.push(unit);
         renderBattle();
         showToast(`♻️「${unit.card.name}」をタップして再生！`, 'success');
+        // 墓地から出たクリーチャーも登場時効果を発動する
+        if (unit.card.onPlay) {
+          await executeCardEffect(side, unit.card, unit.uid);
+        }
         await wait(180);
         return true;
       };
