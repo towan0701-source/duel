@@ -627,6 +627,7 @@
           <button onclick="openScreen('deck')" class="w-full py-3 rounded-xl font-bold text-sm sm:text-base text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:brightness-110 border border-emerald-300/60 shadow-lg transition flex items-center justify-center gap-2">
             <span>📋</span> デッキ編成・改造
           </button>
+          <button onclick="openOricaModal()" class="w-full py-2 rounded-xl bg-fuchsia-800 hover:bg-fuchsia-700 border border-fuchsia-300 font-bold text-xs sm:text-sm text-white flex items-center justify-center gap-2"><span>✨</span> オリカ工房（自作カード）</button>
         </div>
       </section>
       <!-- ミッションパネル -->
@@ -764,6 +765,7 @@
         <button onclick="deleteSelectedDeckSlot()" class="px-2.5 py-1.5 rounded-lg bg-rose-900 hover:bg-rose-800 text-[11px] font-bold text-white">削除</button>
       </div>
       <div id="deck-slot-status" class="mt-1 text-[10px] text-slate-400">編集中のデッキは自動保存されます。</div>
+      <button onclick="openOricaModal()" class="mt-2 w-full py-2 rounded-xl bg-fuchsia-800 hover:bg-fuchsia-700 border border-fuchsia-300 text-[11px] sm:text-xs font-bold text-white flex items-center justify-center gap-1.5"><span>✨</span> オリカ工房を開く（自作カードを作る）</button>
     </section>
 
     <!-- カード検索・詳細フィルター -->
@@ -1565,7 +1567,7 @@
       { id:'GPT_C14', name:'暗闇の書庫番', type:'creature', cost:5, power:3000, rarity:'C', icon:'ghost', gptEffect:{ type:'recover', filter:'spell', maxCost:3 }, desc:'■種族：GPT。■出た時、墓地からコスト3以下の呪文を1枚手札に戻す。' },
       { id:'GPT_C15', name:'墓守の装甲兵', type:'creature', cost:6, power:5000, rarity:'C', icon:'mech', wBreaker:true, desc:'■種族：GPT。■W・ブレイカー。' },
       { id:'GPT_C16', name:'暗黒の再生兵', type:'creature', cost:6, power:4000, rarity:'C', icon:'demon', gptEffect:{ type:'revive', filter:'gpt', maxCost:2 }, desc:'■種族：GPT。■出た時、墓地からコスト2以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
-      { id:'GPT_C17', name:'深墓の記録係', type:'creature', cost:6, power:5000, rarity:'C', icon:'crystal', powerPerGptGrave:500, gptGravePowerCap:3, desc:'■種族：GPT。■自分の墓地にあるGPTクリーチャー1体につき、パワーを+500する（最大+1500）。' },
+      { id:'GPT_C17', name:'深墓の記録係', type:'creature', cost:6, power:5000, rarity:'C', icon:'crystal', powerPerGptGrave:500, gptGravePowerCap:3, desc:'■種族：GPT。■自分の墓地にあるGPTクリーチャー1体につき、パワーを+500する。' },
       { id:'GPT_C18', name:'奈落の護送巨兵', type:'creature', cost:7, power:6000, rarity:'C', icon:'demon', wBreaker:true, desc:'■種族：GPT。■W・ブレイカー。' },
 
       { id:'GPT_C19', name:'GPT墓穴の収集家', type:'creature', cost:3, power:2000, rarity:'U', icon:'ghost', gptEffect:{ type:'mill', count:2 }, desc:'■種族：GPT。■出た時、自分の山札の上から2枚を墓地に置く。' },
@@ -1644,7 +1646,8 @@
       DM01: { label: 'DM-01 EXPANSION', name: '超獣覚醒パック', icon: '🐉', description: '第1弾・基本カードを収録' },
       DM02: { label: 'DM-02 EXPANSION', name: '進化獣降臨パック', icon: '🌠', description: '初期カードに合わせた控えめな新規80種類' },
       DM10_13: { label: 'DM-10〜13 / GPT EXPANSION', name: '聖拳編 総集パック＋GPT', icon: '🌑', description: 'DM10〜DM13の代表カードと、墓地を調査・再利用する闇文明オリジナル種族GPTを50種類収録' },
-      GPT_X: { label: 'GPT AWAKENING EXPANSION', name: 'GPT覚醒パック', icon: '⚰️', description: 'GPT種族だけを約82種類収録した特別パック。S・トリガーを大量搭載。超低確率で虹色に光るシークレット（SEC）も眠る' }
+      GPT_X: { label: 'GPT AWAKENING EXPANSION', name: 'GPT覚醒パック', icon: '⚰️', description: 'GPT種族だけを約82種類収録した特別パック。S・トリガーを大量搭載。超低確率で虹色に光るシークレット（SEC）も眠る' },
+      ORICA: { label: 'ORICA STUDIO', name: 'オリカ工房', icon: '✨', description: '自分で作ったオリジナルカード' }
     };
 
     // ===== GPT覚醒パック（GPT_E: S・トリガー特化32種 / 強さは既存GPT準拠の軽いインフレ）=====
@@ -1663,29 +1666,29 @@
       { id:'GPT_E11', name:'甦りの石積GPT', civ:'dark', type:'creature', cost:6, power:4500, rarity:'C', icon:'demon', tribes:['gpt'], gptEffect:{ type:'revive', filter:'gpt', maxCost:3 }, desc:'■種族：GPT。■出た時、墓地からコスト3以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
       { id:'GPT_E12', name:'帰還の墓標', civ:'dark', type:'spell', cost:6, power:0, rarity:'C', icon:'ghost', st:true, onPlay:'bounce_one', desc:'■S・トリガー\n■相手のクリーチャーを1体選び、持ち主の手札に戻す。' },
       // アンコモン10種
-      { id:'GPT_E13', name:'疾走する亡骸GPT', civ:'dark', type:'creature', cost:2, power:1000, rarity:'U', icon:'skull', st:true, speedAttacker:true, tribes:['gpt'], desc:'■S・トリガー\n■スピードアタッカー\n■種族：GPT。' },
+      { id:'GPT_E13', name:'疾走する亡骸GPT', civ:'dark', type:'creature', cost:2, power:1500, rarity:'U', icon:'skull', st:true, tribes:['gpt'], desc:'■S・トリガー\n■種族：GPT。' },
       { id:'GPT_E14', name:'刻印の書写GPT', civ:'dark', type:'creature', cost:3, power:2500, rarity:'U', icon:'mech', st:true, tribes:['gpt'], gptEffect:{ type:'mill', count:2 }, desc:'■S・トリガー\n■種族：GPT。■出た時、自分の山札の上から2枚を墓地に置く。' },
       { id:'GPT_E15', name:'回収屋の元締め', civ:'dark', type:'creature', cost:4, power:3500, rarity:'U', icon:'crystal', tribes:['gpt'], gptEffect:{ type:'recover', filter:'gpt', maxCost:3 }, desc:'■種族：GPT。■出た時、墓地からコスト3以下のGPTクリーチャーを1体手札に戻す。' },
       { id:'GPT_E16', name:'石棺の衛士GPT', civ:'dark', type:'creature', cost:4, power:3000, rarity:'U', icon:'ghost', blocker:true, tribes:['gpt'], desc:'■ブロッカー\n■種族：GPT。' },
       { id:'GPT_E17', name:'冥界の知らせ', civ:'dark', type:'spell', cost:4, power:0, rarity:'U', icon:'crystal', st:true, onPlay:'draw_1', desc:'■S・トリガー\n■カードを1枚引く。' },
       { id:'GPT_E18', name:'墓穴の整理人', civ:'dark', type:'creature', cost:5, power:4000, rarity:'U', icon:'crystal', tribes:['gpt'], gptEffect:{ type:'mill_recover', mill:2, filter:'gpt', maxCost:4 }, desc:'■種族：GPT。■出た時、山札の上から2枚を墓地に置き、墓地からコスト4以下のGPTクリーチャーを1体手札に戻す。' },
-      { id:'GPT_E19', name:'眠り誘う霧GPT', civ:'dark', type:'creature', cost:5, power:3500, rarity:'U', icon:'smoke', tribes:['gpt'], onPlay:'tap_all', desc:'■種族：GPT。■出た時、相手のクリーチャーをすべてタップする。' },
+      { id:'GPT_E19', name:'怨鳴する霧GPT', civ:'dark', type:'creature', cost:5, power:3500, rarity:'U', icon:'smoke', tribes:['gpt'], onPlay:'discard_1', desc:'■種族：GPT。■出た時、相手は手札をランダムに1枚捨てる。' },
       { id:'GPT_E20', name:'古魂の呼び声', civ:'dark', type:'spell', cost:5, power:0, rarity:'U', icon:'ghost', st:true, gptEffect:{ type:'recover', filter:'creature', maxCost:4 }, desc:'■S・トリガー\n■墓地からコスト4以下のクリーチャーを1体手札に戻す。' },
       { id:'GPT_E21', name:'破墓の鉄槌GPT', civ:'dark', type:'creature', cost:6, power:4500, rarity:'U', icon:'demon', wBreaker:true, tribes:['gpt'], gptEffect:{ type:'mill', count:2 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、自分の山札の上から2枚を墓地に置く。' },
       { id:'GPT_E22', name:'怨念の斬刑GPT', civ:'dark', type:'creature', cost:6, power:4000, rarity:'U', icon:'skull', slayer:true, tribes:['gpt'], gptEffect:{ type:'mill', count:1 }, desc:'■種族：GPT。■スレイヤー。■出た時、自分の山札の上から1枚を墓地に置く。' },
       // レア6種
-      { id:'GPT_E23', name:'白骨の勇GPT', civ:'dark', type:'creature', cost:3, power:2000, rarity:'R', icon:'claw', st:true, wBreaker:true, tribes:['gpt'], desc:'■S・トリガー\n■W・ブレイカー\n■種族：GPT。' },
+      { id:'GPT_E23', name:'白骨の勇GPT', civ:'dark', type:'creature', cost:3, power:2000, rarity:'R', icon:'claw', st:true, auraOpponentPowerDown:1000, tribes:['gpt'], desc:'■S・トリガー\n■自分の場にいる間、相手のクリーチャーすべてのパワーは-1000される。\n■種族：GPT。' },
       { id:'GPT_E24', name:'蘇生機GPT・零式', civ:'dark', type:'creature', cost:4, power:3000, rarity:'R', icon:'mech', tribes:['gpt'], gptEffect:{ type:'revive', filter:'gpt', maxCost:2 }, desc:'■種族：GPT。■出た時、墓地からコスト2以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
       { id:'GPT_E25', name:'霊廟の門番GPT', civ:'dark', type:'creature', cost:5, power:4000, rarity:'R', icon:'ghost', blocker:true, tribes:['gpt'], gptEffect:{ type:'recover', filter:'gpt', maxCost:3 }, desc:'■ブロッカー\n■種族：GPT。■出た時、墓地からコスト3以下のGPTクリーチャーを1体手札に戻す。' },
       { id:'GPT_E26', name:'葬送の一刀', civ:'dark', type:'spell', cost:5, power:0, rarity:'R', icon:'claw', st:true, gptEffect:{ type:'destroy_mill', maxPower:4000, mill:1 }, desc:'■S・トリガー\n■パワー4000以下の相手クリーチャー1体を破壊し、自分の山札の上から1枚を墓地に置く。' },
-      { id:'GPT_E27', name:'墓王の近衛GPT', civ:'dark', type:'creature', cost:6, power:4000, rarity:'R', icon:'crystal', wBreaker:true, slayer:true, tribes:['gpt'], powerPerGptGrave:500, gptGravePowerCap:4, desc:'■種族：GPT。■自分の墓地にあるGPTクリーチャー1体につき、パワーを+500する（最大+2000）。■W・ブレイカー。■スレイヤー。' },
+      { id:'GPT_E27', name:'墓王の近衛GPT', civ:'dark', type:'creature', cost:6, power:4000, rarity:'R', icon:'crystal', wBreaker:true, slayer:true, tribes:['gpt'], powerPerGptGrave:500, gptGravePowerCap:4, desc:'■種族：GPT。■自分の墓地にあるGPTクリーチャー1体につき、パワーを+500する。■W・ブレイカー。■スレイヤー。' },
       { id:'GPT_E28', name:'百鬼夜行の統GPT', civ:'dark', type:'creature', cost:7, power:6000, rarity:'R', icon:'demon', wBreaker:true, tribes:['gpt'], gptEffect:{ type:'revive', filter:'gpt', maxCost:3 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、墓地からコスト3以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
       // ベリーレア2種
-      { id:'GPT_E29', name:'閃墓の刺客GPT', civ:'dark', type:'creature', cost:5, power:4000, rarity:'VR', icon:'claw', st:true, wBreaker:true, tribes:['gpt'], gptEffect:{ type:'mill', count:1 }, desc:'■S・トリガー\n■W・ブレイカー\n■種族：GPT。■出た時、自分の山札の上から1枚を墓地に置く。' },
+      { id:'GPT_E29', name:'閃墓の刺客GPT', civ:'dark', type:'creature', cost:5, power:4000, rarity:'VR', icon:'claw', st:true, blocker:true, tribes:['gpt'], gptEffect:{ type:'mill', count:1 }, desc:'■S・トリガー\n■ブロッカー\n■種族：GPT。■出た時、自分の山札の上から1枚を墓地に置く。' },
       { id:'GPT_E30', name:'葬天の巨神GPT', civ:'dark', type:'creature', cost:8, power:7000, rarity:'VR', icon:'mech', wBreaker:true, tribes:['gpt'], gptEffect:{ type:'revive', filter:'gpt', maxCost:4 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、墓地からコスト4以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
       // シークレット（SEC）2種: SRの約3分の1の確率でSRの代わりに出る
       { id:'GPT_SEC1', name:'冥界の墓守神ゴルゴネス', civ:'dark', type:'creature', cost:8, power:8000, rarity:'SR', sec:true, icon:'demon', wBreaker:true, tribes:['gpt'], gptEffect:{ type:'revive', filter:'gpt', maxCost:5 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、墓地からコスト5以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
-      { id:'GPT_SEC2', name:'葬墓神GPTエテルナ', civ:'dark', type:'creature', cost:6, power:5000, rarity:'SR', sec:true, icon:'ghost', blocker:true, tribes:['gpt'], powerPerGptGrave:500, gptGravePowerCap:4, gptEffect:{ type:'recover', filter:'gpt', maxCost:4 }, desc:'■ブロッカー\n■種族：GPT。■自分の墓地にあるGPTクリーチャー1体につき、パワーを+500する（最大+2000）。■出た時、墓地からコスト4以下のGPTクリーチャーを1体手札に戻す。' }
+      { id:'GPT_SEC2', name:'葬墓神GPTエテルナ', civ:'dark', type:'creature', cost:6, power:5000, rarity:'SR', sec:true, icon:'ghost', blocker:true, tribes:['gpt'], powerPerGptGrave:500, gptGravePowerCap:4, gptEffect:{ type:'recover', filter:'gpt', maxCost:4 }, desc:'■ブロッカー\n■種族：GPT。■自分の墓地にあるGPTクリーチャー1体につき、パワーを+500する。■出た時、墓地からコスト4以下のGPTクリーチャーを1体手札に戻す。' }
     ];
     GPTX_CARD_DEFINITIONS.forEach(card => { card.pack = 'GPT_X'; CARDS_DB[card.id] = card; });
     const GPT_CARD_IDS = Object.keys(CARDS_DB).filter(id => id.startsWith('GPT_'));
@@ -1802,7 +1805,7 @@
         sword: '⚔️', surfer: '🏄', shield: '🛡️', seraph: '👼', angel: '👼',
         flameknight: '🔥', fairy: '🧚', trap: '🪤', tornado: '🌪️', titan: '🗿',
         spark: '⚡', smoke: '💨', mermaid: '🧜', knight: '🤺', hand: '🖐️',
-        hammer: '🔨', bronze: '🥉'
+        hammer: '🔨', bronze: '🥉', orica: '✨'
       };
       const CIV_EMOJI = { light: '👼', water: '💧', dark: '👻', fire: '🔥', nature: '🌿' };
       const em = ICON_EMOJI[card.icon] || CIV_EMOJI[card.civ] || '🃏';
@@ -1888,6 +1891,7 @@
           const parsed = JSON.parse(raw);
           if (parsed && parsed.collection && Array.isArray(parsed.deck)) {
             userData = parsed;
+            registerOricas();
             // 古いセーブデータも含め、DP殿堂カードは1枚を超えないよう補正する。
             const loadedCounts = {};
             userData.deck = userData.deck.filter(id => {
@@ -1908,6 +1912,7 @@
         collection: initDefaultCollection(),
         deck: [...STARTER_DECK]
       };
+      registerOricas();
       ensureDeckSlots();
       saveUserData();
     }
@@ -2153,6 +2158,190 @@
     }
 
     /* =========================================================================
+       オリカ工房（自分だけのオリジナルカード / コスト自動計算・デッキ4枚まで）
+    ========================================================================= */
+    const ORICA_ABILITY_COST = { st: 1, blocker: 1, speedAttacker: 2, slayer: 1, wBreaker: 2 };
+    const ORICA_ABILITY_LABEL = {
+      st: 'S・トリガー(+1)', blocker: 'ブロッカー(+1)', speedAttacker: 'スピードアタッカー(+2)',
+      slayer: 'スレイヤー(+1)', wBreaker: 'W・ブレイカー(+2)'
+    };
+    const ORICA_EFFECT_COST = { destroy_one: 3, destroy_4000: 2, destroy_2000: 1, bounce_one: 2, tap_one: 1, discard_1: 1, draw_1: 2, mana_boost_1: 2 };
+    const ORICA_EFFECT_LABEL = {
+      destroy_one: '相手クリーチャー1体破壊(+3)', destroy_4000: 'パワー4000以下破壊(+2)', destroy_2000: 'パワー2000以下破壊(+1)',
+      bounce_one: 'クリーチャーを手札に戻す(+2)', tap_one: 'クリーチャー1体タップ(+1)', discard_1: '相手手札1枚捨て(+1)',
+      draw_1: 'カード1枚引く(+2)', mana_boost_1: 'マナブースト(+2)'
+    };
+    const ORICA_EFFECT_TEXT = {
+      destroy_one: { c: '■出た時、相手のクリーチャーを1体破壊する。', s: '■相手のクリーチャーを1体選び、破壊する。' },
+      destroy_4000: { c: '■出た時、パワー4000以下の相手クリーチャーを1体破壊する。', s: '■パワー4000以下の相手クリーチャーを1体選び、破壊する。' },
+      destroy_2000: { c: '■出た時、パワー2000以下の相手クリーチャーを1体破壊する。', s: '■パワー2000以下の相手クリーチャーを1体選び、破壊する。' },
+      bounce_one: { c: '■出た時、相手のクリーチャーを1体選び、持ち主の手札に戻す。', s: '■相手のクリーチャーを1体選び、持ち主の手札に戻す。' },
+      tap_one: { c: '■出た時、相手のアンタップしているクリーチャー1体をタップする。', s: '■相手のアンタップしているクリーチャー1体をタップする。' },
+      discard_1: { c: '■出た時、相手は手札をランダムに1枚捨てる。', s: '■相手の手札をランダムに1枚捨てさせる。' },
+      draw_1: { c: '■出た時、カードを1枚引く。', s: '■カードを1枚引く。' },
+      mana_boost_1: { c: '■出た時、自分の山札の上から1枚をマナゾーンに置く。', s: '■自分の山札の上から1枚をマナゾーンに置く。' }
+    };
+
+    // コスト自動計算：クリーチャーはパワー1000ごとに基本コスト+1、能力・効果で加算。
+    function calcOricaCost(cfg) {
+      let cost = cfg.type === 'creature' ? Math.max(1, Math.ceil((cfg.power || 0) / 1000)) : 1;
+      Object.keys(ORICA_ABILITY_COST).forEach(k => { if (cfg[k]) cost += ORICA_ABILITY_COST[k]; });
+      if (cfg.onPlay && ORICA_EFFECT_COST[cfg.onPlay]) cost += ORICA_EFFECT_COST[cfg.onPlay];
+      return Math.max(1, Math.min(12, cost));
+    }
+
+    // セーブデータ内のオリカをカードDBへ登録（ゲームエンジン全体で使えるように）
+    function registerOricas() {
+      (userData.oricas || []).forEach(c => { if (c && c.id) CARDS_DB[c.id] = c; });
+    }
+
+    function readOricaForm() {
+      const type = document.getElementById('orica-type')?.value || 'creature';
+      const power = type === 'creature' ? Math.max(0, Math.min(15000, parseInt(document.getElementById('orica-power')?.value, 10) || 0)) : 0;
+      const cfg = {
+        name: (document.getElementById('orica-name')?.value || '').trim().slice(0, 20),
+        civ: document.getElementById('orica-civ')?.value || 'dark',
+        type, power,
+        st: !!document.getElementById('orica-st')?.checked,
+        blocker: !!document.getElementById('orica-blocker')?.checked,
+        speedAttacker: !!document.getElementById('orica-sa')?.checked,
+        slayer: !!document.getElementById('orica-slayer')?.checked,
+        wBreaker: !!document.getElementById('orica-wb')?.checked,
+        onPlay: document.getElementById('orica-onplay')?.value || ''
+      };
+      if (cfg.onPlay === 'none') cfg.onPlay = '';
+      return cfg;
+    }
+
+    function updateOricaPreview() {
+      const el = document.getElementById('orica-cost-preview');
+      if (!el) return;
+      const cfg = readOricaForm();
+      const cost = calcOricaCost(cfg);
+      const parts = [];
+      if (cfg.type === 'creature') parts.push(`パワー${cfg.power}→基本${Math.max(1, Math.ceil(cfg.power / 1000))}`);
+      else parts.push('呪文→基本1');
+      Object.keys(ORICA_ABILITY_COST).forEach(k => { if (cfg[k]) parts.push(ORICA_ABILITY_LABEL[k]); });
+      if (cfg.onPlay && ORICA_EFFECT_COST[cfg.onPlay]) parts.push(ORICA_EFFECT_LABEL[cfg.onPlay]);
+      el.textContent = `自動コスト: ${cost}（${parts.join(' ＋ ') || '能力なし'}）`;
+      const pw = document.getElementById('orica-power-wrap');
+      if (pw) pw.classList.toggle('hidden', cfg.type !== 'creature');
+    }
+
+    function buildOricaFormHtml() {
+      return `
+      <div class="text-[11px] text-slate-300 mb-2">パワーと能力を選ぶとコストを自動計算します。作ったオリカはデッキに4枚まで入れられます（作成は最大50枚）。</div>
+      <div class="flex flex-col gap-2 mb-2">
+        <input id="orica-name" maxlength="20" placeholder="カード名（最大20文字）" class="w-full bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white placeholder-slate-500" oninput="updateOricaPreview()" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="orica-civ" class="bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white" onchange="updateOricaPreview()">
+            <option value="light">光文明 👼</option><option value="water">水文明 💧</option><option value="dark" selected>闇文明 👻</option><option value="fire">火文明 🔥</option><option value="nature">自然文明 🌿</option>
+          </select>
+          <select id="orica-type" class="bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white" onchange="updateOricaPreview()">
+            <option value="creature">クリーチャー</option><option value="spell">呪文</option>
+          </select>
+        </div>
+        <div id="orica-power-wrap" class="flex items-center gap-2">
+          <span class="text-[11px] text-slate-300 shrink-0">パワー</span>
+          <input id="orica-power" type="number" min="0" max="15000" step="500" value="2000" class="flex-1 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white" oninput="updateOricaPreview()" />
+        </div>
+        <div class="grid grid-cols-2 gap-1.5">
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input id="orica-st" type="checkbox" onchange="updateOricaPreview()" /> S・トリガー(+1)</label>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input id="orica-blocker" type="checkbox" onchange="updateOricaPreview()" /> ブロッカー(+1)</label>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input id="orica-sa" type="checkbox" onchange="updateOricaPreview()" /> スピードアタッカー(+2)</label>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input id="orica-slayer" type="checkbox" onchange="updateOricaPreview()" /> スレイヤー(+1)</label>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input id="orica-wb" type="checkbox" onchange="updateOricaPreview()" /> W・ブレイカー(+2)</label>
+        </div>
+        <select id="orica-onplay" class="w-full bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white" onchange="updateOricaPreview()">
+          <option value="none">出た時効果：なし</option>
+          <option value="destroy_one">相手クリーチャー1体破壊(+3)</option>
+          <option value="destroy_4000">パワー4000以下破壊(+2)</option>
+          <option value="destroy_2000">パワー2000以下破壊(+1)</option>
+          <option value="bounce_one">クリーチャーを手札に戻す(+2)</option>
+          <option value="tap_one">クリーチャー1体タップ(+1)</option>
+          <option value="discard_1">相手手札1枚捨て(+1)</option>
+          <option value="draw_1">カード1枚引く(+2)</option>
+          <option value="mana_boost_1">マナブースト(+2)</option>
+        </select>
+      </div>
+      <div id="orica-cost-preview" class="px-3 py-2 rounded-xl bg-amber-500/15 border border-amber-400/60 text-amber-200 text-xs font-black text-center mb-2">自動コスト: ?</div>
+      <button onclick="createOricaFromForm()" class="btn-gold w-full py-2.5 rounded-xl font-bold text-xs text-white mb-3">✨ この内容でオリカを作成！</button>
+      <div class="text-[11px] font-black text-fuchsia-200 mb-1">作成したオリカ一覧</div>
+      <div id="orica-list" class="flex flex-col gap-1 max-h-40 overflow-y-auto"></div>`;
+    }
+
+    function openOricaModal() {
+      SoundFX.click();
+      openGenericModal('✨ オリカ工房', buildOricaFormHtml(), [{ label: '閉じる', onClick: closeGenericModal }]);
+      renderOricaList();
+      updateOricaPreview();
+    }
+
+    function createOricaFromForm() {
+      const cfg = readOricaForm();
+      if (!cfg.name) cfg.name = '名もなきオリカ';
+      if (cfg.type === 'creature' && cfg.power < 1000) cfg.power = 1000;
+      if (!userData.oricas) userData.oricas = [];
+      if (userData.oricas.length >= 50) { SoundFX.error(); showToast('オリカは最大50枚までです', 'warn'); return; }
+      const cost = calcOricaCost(cfg);
+      const id = 'ORICA_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 9999);
+      const lines = [];
+      if (cfg.st) lines.push('■S・トリガー');
+      if (cfg.blocker) lines.push('■ブロッカー');
+      if (cfg.speedAttacker) lines.push('■スピードアタッカー');
+      if (cfg.slayer) lines.push('■スレイヤー');
+      if (cfg.wBreaker) lines.push('■W・ブレイカー');
+      if (cfg.onPlay && ORICA_EFFECT_TEXT[cfg.onPlay]) lines.push(ORICA_EFFECT_TEXT[cfg.onPlay][cfg.type === 'creature' ? 'c' : 's']);
+      const card = {
+        id, name: cfg.name, civ: cfg.civ, type: cfg.type,
+        cost, power: cfg.type === 'creature' ? cfg.power : 0,
+        rarity: 'OR', pack: 'ORICA', icon: 'orica', orica: true,
+        st: cfg.st || undefined, blocker: cfg.blocker || undefined,
+        speedAttacker: cfg.speedAttacker || undefined, slayer: cfg.slayer || undefined,
+        wBreaker: cfg.wBreaker || undefined, onPlay: cfg.onPlay || undefined,
+        desc: lines.join('\n') || '■特別な能力を持たないオリジナルカード。'
+      };
+      userData.oricas.push(card);
+      userData.collection[id] = 4; // オリカはデッキに4枚まで
+      CARDS_DB[id] = card;
+      saveUserData();
+      SoundFX.packOpen(false);
+      showToast(`✨「${card.name}」を作成！自動コスト${cost}`, 'success');
+      renderOricaList();
+      if (!document.getElementById('screen-deck').classList.contains('hidden')) renderDeckBuilder();
+    }
+
+    function deleteOrica(id) {
+      const idx = (userData.oricas || []).findIndex(c => c.id === id);
+      if (idx === -1) return;
+      const card = userData.oricas[idx];
+      if (!confirm(`「${card.name}」を削除します？（デッキからも外れます）`)) return;
+      userData.oricas.splice(idx, 1);
+      delete CARDS_DB[id];
+      delete userData.collection[id];
+      userData.deck = userData.deck.filter(cid => cid !== id);
+      (userData.savedDecks || []).forEach(slot => { if (slot && Array.isArray(slot.cards)) slot.cards = slot.cards.filter(cid => cid !== id); });
+      saveUserData();
+      renderOricaList();
+      if (!document.getElementById('screen-deck').classList.contains('hidden')) renderDeckBuilder();
+      showToast(`「${card.name}」を削除しました`, 'info');
+    }
+
+    function renderOricaList() {
+      const el = document.getElementById('orica-list');
+      if (!el) return;
+      const list = userData.oricas || [];
+      if (!list.length) { el.innerHTML = '<div class="text-center text-[11px] text-slate-400 py-2">まだオリカはありません。上のフォームから作ろう！</div>'; return; }
+      el.innerHTML = list.map(c => `
+        <div class="flex items-center justify-between gap-2 px-2 py-1 rounded-lg bg-slate-950/70 border border-slate-700">
+          <div class="text-left min-w-0">
+            <div class="text-[11px] font-bold text-slate-100 truncate">${c.name} <span class="text-amber-300">コスト${c.cost}</span>${c.type === 'creature' ? ` <span class="text-slate-300">PW${c.power}</span>` : ' <span class="text-slate-300">呪文</span>'}</div>
+          </div>
+          <button onclick="deleteOrica('${c.id}')" class="px-2 py-0.5 rounded bg-rose-900 border border-rose-500 text-[10px] font-bold text-rose-200 shrink-0">削除</button>
+        </div>`).join('');
+    }
+
+    /* =========================================================================
        ミッション（デイリー・初心者）各50G
     ========================================================================= */
     const DAILY_MISSIONS = [
@@ -2376,6 +2565,7 @@
       if (card.evolution) tagsHtml += `<span class="px-1 py-[1px] rounded bg-fuchsia-500 text-white font-black text-[8px] ${isLarge ? 'text-[10px] px-1.5' : ''}">進化</span>`;
       if ((card.tribes || []).includes('gpt') || card.gptSupport) tagsHtml += `<span class="px-1 py-[1px] rounded bg-violet-500 text-white font-black text-[8px] ${isLarge ? 'text-[10px] px-1.5' : ''}">GPT</span>`;
       if (card.sec) tagsHtml += `<span class="sec-badge px-1 py-[1px] rounded font-black text-[8px] ${isLarge ? 'text-[10px] px-1.5' : ''}">SEC</span>`;
+      if (card.orica) tagsHtml += `<span class="px-1 py-[1px] rounded bg-slate-200 text-slate-900 font-black text-[8px] ${isLarge ? 'text-[10px] px-1.5' : ''}">OR</span>`;
 
       div.innerHTML = `
         <!-- 上部：コスト丸＋レアリティ -->
@@ -2678,10 +2868,12 @@
       const queryWords = deckSearchState.query.trim().toLocaleLowerCase('ja').split(/\s+/).filter(Boolean);
       const minCost = deckSearchState.minCost === '' ? null : Number(deckSearchState.minCost);
       const maxCost = deckSearchState.maxCost === '' ? null : Number(deckSearchState.maxCost);
-      const rarityRank = { C: 1, U: 2, R: 3, VR: 4, SR: 5, SEC: 6 };
+      const rarityRank = { C: 1, U: 2, R: 3, VR: 4, SR: 5, SEC: 6, OR: 7 };
       const packOf = card => card.pack || 'DM01';
       const tribeText = tribe => TRIBE_LABELS[tribe] || tribe;
-      let filteredIds = ALL_CARD_IDS.filter(id => {
+      // ALL_CARD_IDS は起動時固定のため、オリカはここで動的に合流させる
+      const dynamicCardIds = [...ALL_CARD_IDS, ...(userData.oricas || []).map(c => c.id)].filter(id => !!CARDS_DB[id]);
+      let filteredIds = dynamicCardIds.filter(id => {
         const card = CARDS_DB[id];
         const civMatch = deckFilter === 'all'
           || (deckFilter === 'gpt' ? (card.tribes || []).includes('gpt') || !!card.gptSupport : getCardCivs(card).includes(deckFilter));
@@ -4056,9 +4248,15 @@
         power += card.powerPerOpponentHand * G[opp].hand.length;
       }
       if (card.powerPerGptGrave && G) {
+        // 上限なし（デュエプレ準拠の単純積算）
         const gptCount = G[side].grave.filter(item => cardHasTribe(item.card, 'gpt')).length;
-        const cap = Number.isFinite(card.gptGravePowerCap) ? card.gptGravePowerCap : 3;
-        power += Math.min(cap, gptCount) * card.powerPerGptGrave;
+        power += gptCount * card.powerPerGptGrave;
+      }
+      if (G) {
+        // 相手の場にパワー低下オーラを持つクリーチャーがいる場合は減算
+        const oppSide = side === 'player' ? 'enemy' : 'player';
+        const debuff = G[oppSide].battle.reduce((sum, i2) => sum + (i2.card.auraOpponentPowerDown || 0), 0);
+        if (debuff) power -= debuff;
       }
       return power;
     }
@@ -4205,8 +4403,13 @@
       const millCards = async count => {
         let milled = 0;
         for (let i = 0; i < count && own.deck.length > 0; i++) {
-          own.grave.push(own.deck.pop());
+          const inst = own.deck.pop();
+          own.grave.push(inst);
           milled++;
+          renderBattle();
+          // 山札から墓地へ吸い込まれるアニメーション
+          await animateCardFromDeckToZone(side, 'grave', inst.card, { faceUp: false, duration: 320, suckSpin: true });
+          await wait(60);
         }
         renderBattle();
         if (milled) showToast(`🪦 山札の上から${milled}枚を墓地に置いた`, 'info');
@@ -5257,6 +5460,9 @@
       grid.className = 'flex flex-wrap justify-center gap-2 py-2';
       cards.forEach(inst => {
         const el = createCardElement(inst.card, 'field', { extraClass: inst.tapped ? 'opacity-60' : '' });
+        el.style.cursor = 'pointer';
+        el.title = 'タップでカード詳細を見る';
+        el.onclick = () => { SoundFX.click(); showCardDetailModal(inst.card); };
         if (inst.tapped) {
           const tag = document.createElement('div');
           tag.className = 'absolute inset-0 bg-slate-950/45 flex items-center justify-center text-[10px] font-black text-rose-300';
