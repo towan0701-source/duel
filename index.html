@@ -873,6 +873,9 @@
         <button onclick="openBattleMenu()" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold">
           ☰
         </button>
+        <button onclick="toggleBattleLog()" class="px-2.5 py-1 rounded-lg bg-slate-800/90 hover:bg-slate-700 border border-slate-600 text-[11px] font-bold">
+          📜 ログ
+        </button>
         <div id="enemy-player-box" class="flex items-center gap-2 px-2.5 py-1 rounded-xl bg-slate-900/90 border border-rose-500/50 transition">
           <div class="w-7 h-7 rounded-full bg-gradient-to-br from-rose-500 to-purple-900 flex items-center justify-center text-xs font-black border border-rose-300">
             AI
@@ -1682,9 +1685,9 @@
       { id:'GPT_E07', name:'燐火の送りGPT', civ:'dark', type:'creature', cost:4, power:3000, rarity:'C', icon:'ghost', blocker:true, tribes:['gpt'], desc:'■ブロッカー\n■種族：GPT。' },
       { id:'GPT_E08', name:'墓砂の掃討', civ:'dark', type:'spell', cost:4, power:0, rarity:'C', icon:'claw', st:true, onPlay:'destroy_2000', desc:'■S・トリガー\n■パワー2000以下の相手クリーチャーを1体選び、破壊する。' },
       { id:'GPT_E09', name:'断罪の拾い手', civ:'dark', type:'creature', cost:5, power:3500, rarity:'C', icon:'claw', tribes:['gpt'], gptEffect:{ type:'destroy_mill', maxPower:3000, mill:1 }, desc:'■種族：GPT。■出た時、パワー3000以下の相手クリーチャー1体を破壊し、自分の山札の上から1枚を墓地に置く。' },
-      { id:'GPT_E10', name:'鎖の呪縛GPT', civ:'dark', type:'creature', cost:5, power:3000, rarity:'C', icon:'ghost', tribes:['gpt'], onPlay:'tap_one', desc:'■種族：GPT。■出た時、相手のアンタップしているクリーチャー1体をタップする。' },
+      { id:'GPT_E10', name:'鎖の呪縛GPT', civ:'dark', type:'creature', cost:5, power:3000, rarity:'C', icon:'ghost', tribes:['gpt'], gptEffect:{ type:'recover', filter:'gpt', maxCost:3 }, desc:'■種族：GPT。■出た時、自分の墓地からコスト3以下のGPTクリーチャーを1体手札に戻す。' },
       { id:'GPT_E11', name:'甦りの石積GPT', civ:'dark', type:'creature', cost:6, power:4500, rarity:'C', icon:'demon', tribes:['gpt'], gptEffect:{ type:'revive', filter:'gpt', maxCost:3 }, desc:'■種族：GPT。■出た時、墓地からコスト3以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
-      { id:'GPT_E12', name:'帰還の墓標', civ:'dark', type:'spell', cost:6, power:0, rarity:'C', icon:'ghost', st:true, onPlay:'bounce_one', desc:'■S・トリガー\n■相手のクリーチャーを1体選び、持ち主の手札に戻す。' },
+      { id:'GPT_E12', name:'帰還の墓標', civ:'dark', type:'spell', cost:4, power:0, rarity:'C', icon:'ghost', st:true, onPlay:'discard_1', desc:'■S・トリガー\n■相手は手札をランダムに1枚捨てる。' },
       // アンコモン10種
       { id:'GPT_E13', name:'疾走する亡骸GPT', civ:'dark', type:'creature', cost:2, power:1500, rarity:'U', icon:'skull', st:true, tribes:['gpt'], desc:'■S・トリガー\n■種族：GPT。' },
       { id:'GPT_E14', name:'刻印の書写GPT', civ:'dark', type:'creature', cost:3, power:2500, rarity:'U', icon:'mech', st:true, tribes:['gpt'], gptEffect:{ type:'mill', count:2 }, desc:'■S・トリガー\n■種族：GPT。■出た時、自分の山札の上から2枚を墓地に置く。' },
@@ -1710,7 +1713,11 @@
       { id:'GPT_SEC1', name:'冥界の墓守神ゴルゴネス', civ:'dark', type:'creature', cost:8, power:8000, rarity:'SR', sec:true, icon:'demon', wBreaker:true, tribes:['gpt'], gptEffect:{ type:'revive', filter:'gpt', maxCost:5 }, desc:'■種族：GPT。■W・ブレイカー。■出た時、墓地からコスト5以下のGPTクリーチャーを1体、タップしてバトルゾーンに出す。' },
       { id:'GPT_SEC2', name:'葬墓神GPTエテルナ', civ:'dark', type:'creature', cost:6, power:5000, rarity:'SR', sec:true, icon:'ghost', blocker:true, tribes:['gpt'], powerPerGptGrave:500, gptGravePowerCap:4, gptEffect:{ type:'recover', filter:'gpt', maxCost:4 }, desc:'■ブロッカー\n■種族：GPT。■自分の墓地にあるGPTクリーチャー1体につき、パワーを+500する。■出た時、墓地からコスト4以下のGPTクリーチャーを1体手札に戻す。' }
     ];
-    GPTX_CARD_DEFINITIONS.forEach(card => { card.pack = 'GPT_X'; CARDS_DB[card.id] = card; });
+    GPTX_CARD_DEFINITIONS.forEach(card => {
+      card.pack = 'GPT_X';
+      if (card.gptEffect) card.onPlay = 'gpt_effect'; // GPT_Xパックの登場時効果が発動しない不具合の修正
+      CARDS_DB[card.id] = card;
+    });
     const GPT_CARD_IDS = Object.keys(CARDS_DB).filter(id => id.startsWith('GPT_'));
     if (GPT_CARD_IDS.length !== 82) throw new Error(`GPT card pool mismatch: ${GPT_CARD_IDS.length}`);
     if (Object.values(CARDS_DB).some(card => card.pack === 'DM10' || card.pack === 'DM11' || card.pack === 'DM12' || card.pack === 'DM13')) {
@@ -2643,6 +2650,11 @@
       };
       div.className = `px-4 py-2 rounded-xl border text-xs sm:text-sm font-bold shadow-xl transition-all duration-300 ${colors[type] || colors.info}`;
       div.textContent = msg;
+      // バトルログに記録（バトル中のメッセージのみ）
+      if (G) {
+        battleLogEntries.push({ turn: G.turn, active: G.active, msg });
+        if (battleLogEntries.length > 300) battleLogEntries.shift();
+      }
       container.appendChild(div);
       setTimeout(() => {
         div.style.opacity = '0';
@@ -2654,7 +2666,9 @@
     function openGenericModal(title, bodyHtml, actions = [], showCloseX = true) {
       document.getElementById('modal-title').textContent = title;
       document.getElementById('modal-body').innerHTML = bodyHtml;
-      document.getElementById('modal-close-x').classList.toggle('hidden', !showCloseX);
+      const closeX = document.getElementById('modal-close-x');
+      closeX.classList.toggle('hidden', !showCloseX);
+      closeX.onclick = closeGenericModal;
       const actEl = document.getElementById('modal-actions');
       actEl.innerHTML = '';
       actions.forEach(a => {
@@ -2885,7 +2899,7 @@
       });
     }
 
-    function showCardDetailModal(card) {
+    function showCardDetailModal(card, backToZone = false) {
       const cardEl = createCardElement(card, 'large', { showGlow: true });
       const wrap = document.createElement('div');
       wrap.className = 'flex flex-col items-center gap-3';
@@ -2904,7 +2918,13 @@
       p.className = 'w-full bg-slate-950/90 border border-slate-700 rounded-xl p-3 text-xs text-slate-200 whitespace-pre-line';
       p.textContent = card.desc;
       wrap.appendChild(p);
-      openGenericModal(card.name, '', [{ label: '閉じる', onClick: closeGenericModal }]);
+      // ゾーンモーダルから開いた場合は、閉じるとゾーン一覧に戻る（ゾーン自体は閉じない）
+      const closeDetail = () => {
+        if (backToZone && currentZoneModal) openZoneModal(currentZoneModal.side, currentZoneModal.zoneType);
+        else closeGenericModal();
+      };
+      openGenericModal(card.name, '', [{ label: '閉じる', onClick: closeDetail }]);
+      document.getElementById('modal-close-x').onclick = closeDetail;
       document.getElementById('modal-body').innerHTML = '';
       document.getElementById('modal-body').appendChild(wrap);
     }
@@ -3192,6 +3212,8 @@
        9. バトルエンジン（デュエマ本格ルール・非同期アニメーション制御）
     ========================================================================= */
     let G = null; // 現在のバトル状態
+    let battleLogEntries = []; // バトルログ（全メッセージ履歴）
+    let currentZoneModal = null; // 開いているゾーンモーダル情報（カード詳細から戻る用）
     let uidCounter = 1;
     let isBusy = false; // アニメーション・AI処理ロック
     let busyDepth = 0; // ネストした非同期処理のロックカウンタ
@@ -3326,6 +3348,7 @@
       SoundFX.init();
       SoundFX.turnStart();
       openScreen('battle');
+      battleLogEntries = []; // バトルログをリセット
 
       const preset = CPU_PRESETS[selectedDifficulty];
       const pDeck = shuffle(userData.deck).map(createInstance);
@@ -4345,6 +4368,7 @@
           if (inst.card.oricaAbilities) {
             await executeOricaAbilities(side, inst.card, 'summon');
           }
+          await cleanupZeroPowerCreatures(); // パワー0以下は破壊される
         } else {
           // 呪文効果発動後、墓地へ
           if (inst.card.onPlay) {
@@ -4365,10 +4389,27 @@
     }
 
     // 進化元カードは、進化クリーチャーが場を離れるとき墓地へ送る。
+    // 元のカードオブジェクトをそのまま墓地へ移すことで、どんなカードでも消えないようにする。
     function moveEvolutionBasesToGrave(side, inst) {
       if (!inst || !Array.isArray(inst.underCards) || inst.underCards.length === 0) return;
-      inst.underCards.forEach(baseCard => G[side].grave.push(createInstance(baseCard.id)));
+      inst.underCards.forEach(baseCard => {
+        const cardObj = (baseCard && baseCard.id && CARDS_DB[baseCard.id]) || baseCard;
+        G[side].grave.push({ uid: 'c_' + (uidCounter++), cardId: cardObj.id, card: cardObj, tapped: false, summoningSick: true });
+      });
       inst.underCards = [];
+    }
+    const sendEvolutionBasesToGrave = moveEvolutionBasesToGrave; // 場を離れる全経路で使う共通エイリアス
+
+    // パワー0以下のクリーチャーは破壊される（デュエマ本家ルール）。
+    async function cleanupZeroPowerCreatures() {
+      if (!G || G.over) return;
+      for (const side of ['player', 'enemy']) {
+        const doomed = G[side].battle.filter(inst => getBattlePower(side, inst) <= 0);
+        for (const inst of doomed) {
+          if (G.over) break;
+          if (G[side].battle.some(c => c.uid === inst.uid)) await destroyCreature(side, inst.uid);
+        }
+      }
     }
 
     // クリーチャー破壊共通処理（アニメーション＋墓地移動）
@@ -4684,6 +4725,7 @@
         if (unit.card.oricaAbilities) {
           await executeOricaAbilities(side, unit.card, 'summon');
         }
+        await cleanupZeroPowerCreatures(); // パワー0以下は破壊される
         await wait(180);
         return true;
       };
@@ -5210,6 +5252,7 @@
       if (!destroyDef && !destroyAtk) {
         showToast('バトルが引き分けた', 'info');
       }
+      await cleanupZeroPowerCreatures(); // バトル後、パワー0以下は破壊される
       renderBattle();
     }
 
@@ -5440,13 +5483,26 @@
 
         // 1. マナチャージ（マナ9未満なら1枚チャージ）
         if (canChargeMana('enemy') && G.enemy.hand.length > 0 && G.enemy.mana.length < 9) {
-          const sortedForMana = [...G.enemy.hand].sort((a, b) => {
-            const aHigh = a.card.cost > G.enemy.mana.length + 1 ? 1 : 0;
-            const bHigh = b.card.cost > G.enemy.mana.length + 1 ? 1 : 0;
-            if (bHigh !== aHigh) return bHigh - aHigh;
-            return (a.card.st ? 1 : 0) - (b.card.st ? 1 : 0);
-          });
-          await chargeManaFromHand('enemy', sortedForMana[0].uid);
+          // 優先度: 切り札(デス・フェニックス等)と進化クリーチャーはマナに置かない。
+          // S・トリガーは手札に残し、それ以外は重いカードほどマナに置いて色・本数を確保する。
+          const TRUMP_IDS = ['DM12_DEATH_PHOENIX', 'DM13_ETERNAL_PHOENIX', 'DM10_BOLVAR'];
+          const manaScore = inst => {
+            const c = inst.card;
+            if (TRUMP_IDS.includes(c.id)) return -100;
+            if (c.evolution) return -50;
+            if (c.st) return -10;
+            return c.cost || 0;
+          };
+          const ranked = G.enemy.hand
+            .map(inst => ({ inst, score: manaScore(inst) }))
+            .sort((a, b) => b.score - a.score);
+          let manaPick = null;
+          if (ranked[0].score >= 0) {
+            manaPick = ranked[0].inst;
+          } else if (G.enemy.mana.length < 3 && ranked.some(r => r.score > -100)) {
+            manaPick = ranked.find(r => r.score > -100).inst; // 序盤だけ軽いカードでカバー
+          }
+          if (manaPick) await chargeManaFromHand('enemy', manaPick.uid);
           await wait(450);
         }
 
@@ -5604,6 +5660,42 @@
       );
     }
 
+    // バトルログ表示トグル（もう一度押すと閉じる）
+    function toggleBattleLog() {
+      SoundFX.click();
+      const modal = document.getElementById('generic-modal');
+      const isOpen = !modal.classList.contains('hidden');
+      if (isOpen && document.getElementById('modal-title').textContent === '📜 バトルログ') {
+        closeGenericModal();
+        return;
+      }
+      openGenericModal('📜 バトルログ', '', [{ label: '閉じる', onClick: closeGenericModal }]);
+      const body = document.getElementById('modal-body');
+      body.innerHTML = '';
+      if (!battleLogEntries.length) {
+        body.innerHTML = '<div class="text-center text-xs text-slate-400 py-6">まだログはありません</div>';
+        return;
+      }
+      const list = document.createElement('div');
+      list.className = 'flex flex-col gap-1 text-[11px]';
+      [...battleLogEntries].reverse().forEach(e => {
+        const row = document.createElement('div');
+        row.className = 'px-2 py-1 rounded bg-slate-950/70 border border-slate-800';
+        const turnTag = document.createElement('span');
+        turnTag.className = 'text-slate-500 mr-1';
+        turnTag.textContent = `T${e.turn}`;
+        const sideTag = document.createElement('span');
+        sideTag.className = e.active === 'player' ? 'text-sky-300 mr-1' : 'text-rose-300 mr-1';
+        sideTag.textContent = e.active === 'player' ? '[自分]' : '[CPU]';
+        const msgSpan = document.createElement('span');
+        msgSpan.className = 'text-slate-200';
+        msgSpan.textContent = e.msg;
+        row.append(turnTag, sideTag, msgSpan);
+        list.appendChild(row);
+      });
+      body.appendChild(list);
+    }
+
     // 相手の手札描画（裏向きカードを重ねて表示）
     function renderEnemyHand() {
       const zone = document.getElementById('enemy-hand-zone');
@@ -5657,6 +5749,7 @@
     function openZoneModal(side, zoneType) {
       if (!G) return;
       SoundFX.click();
+      currentZoneModal = { side, zoneType };
       const cards = G[side][zoneType];
       const title = `${side === 'player' ? '自分' : '相手'}の${zoneType === 'mana' ? 'マナゾーン' : '墓地'} (${cards.length}枚)`;
       openGenericModal(title, '', [{ label: '閉じる', onClick: closeGenericModal }]);
@@ -5672,7 +5765,7 @@
         const el = createCardElement(inst.card, 'field', { extraClass: inst.tapped ? 'opacity-60' : '' });
         el.style.cursor = 'pointer';
         el.title = 'タップでカード詳細を見る';
-        el.onclick = () => { SoundFX.click(); showCardDetailModal(inst.card); };
+        el.onclick = () => { SoundFX.click(); showCardDetailModal(inst.card, true); };
         if (inst.tapped) {
           const tag = document.createElement('div');
           tag.className = 'absolute inset-0 bg-slate-950/45 flex items-center justify-center text-[10px] font-black text-rose-300';
@@ -5868,6 +5961,7 @@
       }
     };
   </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
