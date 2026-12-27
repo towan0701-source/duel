@@ -584,7 +584,7 @@
             <button onclick="selectDifficulty('gpt')" id="diff-gpt" class="diff-btn text-left p-3 rounded-xl border border-slate-700 bg-slate-950/60 hover:border-purple-400 transition">
               <div class="flex items-center justify-between mb-1">
                 <span class="text-xs font-black text-purple-300">特別 CPU</span>
-                <span class="text-[11px] font-cyber text-amber-300">+40G</span>
+                <span class="text-[11px] font-cyber text-amber-300">+20G</span>
               </div>
               <div class="font-bold text-sm text-white">闇の墓荒らしGPT</div>
               <div class="text-[10px] text-slate-300 mt-0.5">闇単色 GPT種族デッキ</div>
@@ -2227,39 +2227,58 @@
        オリカ工房（自作カード / アノニマスカード式能力ビルダー・コスト自動計算）
        能力は「①いつ発動するか ②何をするか ③対象 ④値(n)」の組み合わせで最大5個。
     ========================================================================= */
-    const ORICA_ABILITY_COST = { st: 1, blocker: 1, speedAttacker: 2, slayer: 1, wBreaker: 2 };
+    const ORICA_ABILITY_COST = { st: 1, blocker: 1, speedAttacker: 1, slayer: 1, wBreaker: 1 };
     const ORICA_ABILITY_LABEL = {
-      st: 'S・トリガー(+1)', blocker: 'ブロッカー(+1)', speedAttacker: 'スピードアタッカー(+2)',
-      slayer: 'スレイヤー(+1)', wBreaker: 'W・ブレイカー(+2)'
+      st: 'S・トリガー(+1)', blocker: 'ブロッカー(+1)', speedAttacker: 'スピードアタッカー(+1)',
+      slayer: 'スレイヤー(+1)', wBreaker: 'W・ブレイカー(+1)'
     };
-    const ORICA_TRIGGER_JA = { summon: '出た時', destroy: '破壊された時', attack: 'アタックする時' };
-    const ORICA_TRIGGER_SHORT = { summon: '召喚時', destroy: '破壊時', attack: 'アタック時' };
-    const ORICA_ACTION_JA = { draw: 'カードを引く', handess: '手札をランダムに捨てる', mill: '山札の上から墓地へ' };
-    const ORICA_ACTION_SHORT = { draw: 'ドロー', handess: 'ハンデス', mill: '墓地送り' };
-    const ORICA_TRIGGER_COST = { summon: 1, attack: 1, destroy: 0 };
-    const ORICA_ACTION_COST = { draw: 2, handess: 2, mill: 1 };
+    const ORICA_TRIGGER_JA = { summon: '出た時', destroy: '破壊された時', attack: 'アタックする時', turn_end: '自分のターン終了時', turn_start: '自分のターン開始時' };
+    const ORICA_TRIGGER_SHORT = { summon: '召喚時', destroy: '破壊時', attack: 'アタック時', turn_end: 'ターン終了時', turn_start: 'ターン開始時' };
+    const ORICA_ACTION_JA = { draw: 'カードを引く', handess: '手札をランダムに捨てる', mill: '山札の上から墓地へ', power_down: 'クリーチャー1体のパワーを下げる(このターン)', bounce: 'クリーチャー1体を手札に戻す' };
+    const ORICA_ACTION_SHORT = { draw: 'ドロー', handess: 'ハンデス', mill: '墓地送り', power_down: 'パワーDOWN', bounce: 'バウンス' };
+    const ORICA_TRIGGER_COST = { summon: 0, attack: 1, destroy: 0, turn_end: 1, turn_start: 1 };
+    const ORICA_ACTION_COST = { draw: 2, handess: 1, mill: 1, power_down: 1, bounce: 2 };
 
     function oricaAbilityCost(ab) {
+      const triggerCost = ORICA_TRIGGER_COST[ab.trigger] || 0;
+      const oppCost = ab.target === 'opp' ? 1 : 0;
+      if (ab.action === 'power_down') {
+        // n=1000〜5000。2000まで+1、以降1000単位で+1
+        const units = Math.max(1, Math.min(3, Math.ceil(((ab.n || 1000) - 1000) / 1000)));
+        return Math.max(1, units + triggerCost + oppCost);
+      }
+      if (ab.action === 'bounce') {
+        // nは指定不可（固定1体）
+        return Math.max(1, 2 + triggerCost + oppCost);
+      }
       const n = Math.max(1, Math.min(3, ab.n || 1));
-      return Math.max(1, (ORICA_ACTION_COST[ab.action] || 0) * n + (ORICA_TRIGGER_COST[ab.trigger] || 0) + (ab.target === 'opp' ? 1 : 0));
+      return Math.max(1, (ORICA_ACTION_COST[ab.action] || 0) * n + triggerCost + oppCost);
     }
 
     function oricaAbilityDesc(ab) {
-      const n = Math.max(1, Math.min(3, ab.n || 1));
+      let n = ab.n || 1;
+      if (ab.action !== 'power_down' && ab.action !== 'bounce') n = Math.max(1, Math.min(3, n));
       const self = ab.target !== 'opp';
       const who = self ? '自分は' : '相手は';
       let act = '';
       if (ab.action === 'draw') act = `${who}カードを${n}枚引く`;
       else if (ab.action === 'handess') act = `${who}手札をランダムに${n}枚捨てる`;
+      else if (ab.action === 'power_down') act = `${self ? '自分の' : '相手の'}クリーチャー1体のパワーをこのターン-${n}する`;
+      else if (ab.action === 'bounce') act = `${self ? '自分の' : '相手の'}クリーチャー1体を選び、持ち主の手札に戻す`;
       else act = `${self ? '自分の' : '相手の'}山札の上から${n}枚を墓地に置く`;
       return `■${ORICA_TRIGGER_JA[ab.trigger] || '出た時'}、${act}。`;
     }
 
     // コスト自動計算：パワー＋キーワード能力＋設定した能力ごとの加算。
+    // 能力を複数付けるほど1個あたりが割引される（2個目以降それぞれ-1、最低1）。
+    // 呪文はクリーチャーではないので合計からさらに-1（最低1）。
     function calcOricaCost(cfg) {
-      let cost = cfg.type === 'creature' ? Math.max(1, Math.ceil((cfg.power || 0) / 1000)) : 1;
+      // クリーチャーはパワー1000ごとに+1（最低1）。呪文はクリーチャーより基本コストが軽い（基本0）。
+      let cost = cfg.type === 'creature' ? Math.max(1, Math.ceil((cfg.power || 0) / 1000) - 1) : 0;
       Object.keys(ORICA_ABILITY_COST).forEach(k => { if (cfg[k]) cost += ORICA_ABILITY_COST[k]; });
-      (cfg.oricaAbilities || []).forEach(ab => { cost += oricaAbilityCost(ab); });
+      const abilityCosts = (cfg.oricaAbilities || []).map(oricaAbilityCost).sort((a, b) => b - a);
+      abilityCosts.forEach((c, i) => { cost += Math.max(1, c - i); });
+      if (cfg.type === 'spell') cost = Math.max(1, cost - 1); // 呪文割引
       return Math.max(1, Math.min(15, cost));
     }
 
@@ -2296,6 +2315,32 @@
             await animateCardFromDeckToZone(targetSide, 'grave', inst.card, { faceUp: false, duration: 320, suckSpin: true });
           }
           if (cnt) showToast(`🪦 ${targetName}の山札の上から${cnt}枚を墓地に置いた`, 'info');
+        } else if (ab.action === 'power_down') {
+          // 対象のクリーチャー1体のパワーをこのターン-nする（n=1000〜5000）
+          const pd = Math.max(1000, Math.min(5000, ab.n || 1000));
+          const cands = G[targetSide].battle;
+          if (cands.length) {
+            const t = await selectTargetCreature(side, cands, `パワーを下げる${targetSide === 'player' ? '自分' : '相手'}のクリーチャーを選択`);
+            if (t) {
+              t.tempPowerDown = (t.tempPowerDown || 0) + pd;
+              renderBattle();
+              showToast(`🔻 「${t.card.name}」のパワーがこのターン-${pd}！`, 'warn');
+              await cleanupZeroPowerCreatures(); // パワー0以下は破壊される
+              await wait(260);
+            }
+          }
+        } else if (ab.action === 'bounce') {
+          // 対象のクリーチャー1体を手札に戻す（n指定不可）
+          const cands = G[targetSide].battle;
+          if (cands.length) {
+            const t = await selectTargetCreature(side, cands, `手札に戻す${targetSide === 'player' ? '自分' : '相手'}のクリーチャーを選択`);
+            if (t) {
+              await playBounceEffectOnUid(t.uid);
+              await returnCreatureToHand(targetSide, t);
+              showToast(`💧 「${t.card.name}」を手札に戻した！`, 'info');
+              await wait(260);
+            }
+          }
         }
       }
     }
@@ -2308,7 +2353,7 @@
     function readOricaForm() {
       const type = document.getElementById('orica-type')?.value || 'creature';
       const power = type === 'creature' ? Math.max(0, Math.min(15000, parseInt(document.getElementById('orica-power')?.value, 10) || 0)) : 0;
-      return {
+      const cfg = {
         name: (document.getElementById('orica-name')?.value || '').trim().slice(0, 20),
         civ: document.getElementById('orica-civ')?.value || 'dark',
         type, power,
@@ -2319,8 +2364,7 @@
         wBreaker: !!document.getElementById('orica-wb')?.checked,
         oricaAbilities: collectOricaAbilities()
       };
-      applyOricaCivRules(cfg);
-      return cfg;
+      return applyOricaCivRules(cfg); // 文明制限は保存時にも必ず適用
     }
 
     // 文明ごとの能力制限: スピードアタッカー=火のみ / スレイヤー=闇のみ / ブロッカー=光・水・闇のみ
@@ -2334,12 +2378,20 @@
     function collectOricaAbilities() {
       const wrap = document.getElementById('orica-abilities');
       if (!wrap) return [];
-      return [...wrap.children].map(row => ({
-        trigger: row.querySelector('.orica-trig')?.value || 'summon',
-        action: row.querySelector('.orica-act')?.value || 'draw',
-        target: row.querySelector('.orica-tgt')?.value || 'self',
-        n: Math.max(1, Math.min(3, parseInt(row.querySelector('.orica-n')?.value, 10) || 1))
-      })).filter(ab => ORICA_ACTION_COST[ab.action]);
+      return [...wrap.children].map(row => {
+        const action = row.querySelector('.orica-act')?.value || 'draw';
+        const rawN = parseInt(row.querySelector('.orica-n')?.value, 10) || 1;
+        let n;
+        if (action === 'power_down') n = Math.max(1000, Math.min(5000, Math.round(rawN / 1000) * 1000));
+        else if (action === 'bounce') n = 1; // n指定不可
+        else n = Math.max(1, Math.min(3, rawN));
+        return {
+          trigger: row.querySelector('.orica-trig')?.value || 'summon',
+          action,
+          target: row.querySelector('.orica-tgt')?.value || 'self',
+          n
+        };
+      }).filter(ab => ORICA_ACTION_COST[ab.action]);
     }
 
     function addOricaAbilityRow() {
@@ -2350,10 +2402,10 @@
       row.className = 'flex flex-wrap items-center gap-1.5 px-2 py-1.5 rounded-lg bg-slate-950/70 border border-slate-700';
       row.innerHTML = `
         <select class="orica-trig bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-[10px] text-white" onchange="updateOricaPreview()">
-          <option value="summon">①召喚時</option><option value="destroy">①破壊された時</option><option value="attack">①アタックする時</option>
+          <option value="summon">①召喚時</option><option value="destroy">①破壊された時</option><option value="attack">①アタックする時</option><option value="turn_end">①自分のターン終了時</option><option value="turn_start">①自分のターン開始時</option>
         </select>
-        <select class="orica-act bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-[10px] text-white" onchange="updateOricaPreview()">
-          <option value="draw">②カードを引く</option><option value="handess">②手札をランダムに捨てる</option><option value="mill">②山札の上から墓地へ</option>
+        <select class="orica-act bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-[10px] text-white" onchange="onOricaAbilityActionChange(this)">
+          <option value="draw">②カードを引く</option><option value="handess">②手札をランダムに捨てる</option><option value="mill">②山札の上から墓地へ</option><option value="power_down">②パワーを下げる(このターン)</option><option value="bounce">②クリーチャー1体を手札に戻す</option>
         </select>
         <select class="orica-tgt bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-[10px] text-white" onchange="updateOricaPreview()">
           <option value="self">③自分</option><option value="opp">③対戦相手</option>
@@ -2363,6 +2415,24 @@
         <button type="button" onclick="removeOricaAbilityRow(this)" class="ml-auto px-1.5 py-0.5 rounded bg-rose-900 border border-rose-500 text-[10px] font-bold text-rose-200">削除</button>
       `;
       wrap.appendChild(row);
+      updateOricaPreview();
+    }
+
+    // 能力の②（効果）選択に応じて④nの入力範囲を切り替える
+    function onOricaAbilityActionChange(actSel) {
+      const row = actSel.closest('div');
+      const nIn = row && row.querySelector('.orica-n');
+      if (nIn) {
+        if (actSel.value === 'power_down') {
+          nIn.min = 1000; nIn.max = 5000; nIn.step = 1000; nIn.value = 2000;
+          nIn.classList.remove('hidden');
+        } else if (actSel.value === 'bounce') {
+          nIn.classList.add('hidden'); // n指定不可
+        } else {
+          nIn.min = 1; nIn.max = 3; nIn.step = 1; nIn.value = 1;
+          nIn.classList.remove('hidden');
+        }
+      }
       updateOricaPreview();
     }
 
@@ -2397,10 +2467,12 @@
       const cfg = readOricaForm();
       const cost = calcOricaCost(cfg);
       const parts = [];
-      parts.push(cfg.type === 'creature' ? `パワー${cfg.power}→基本${Math.max(1, Math.ceil(cfg.power / 1000))}` : '呪文→基本1');
+      parts.push(cfg.type === 'creature' ? `パワー${cfg.power}→基本${Math.max(1, Math.ceil(cfg.power / 1000) - 1)}` : '呪文→基本0');
       Object.keys(ORICA_ABILITY_COST).forEach(k => { if (cfg[k]) parts.push(ORICA_ABILITY_LABEL[k]); });
       (cfg.oricaAbilities || []).forEach(ab => {
-        parts.push(`${ORICA_TRIGGER_SHORT[ab.trigger]}·${ORICA_ACTION_SHORT[ab.action]}×${ab.n}${ab.target === 'opp' ? '(相手)' : ''}+${oricaAbilityCost(ab)}`);
+        if (ab.action === 'power_down') parts.push(`${ORICA_TRIGGER_SHORT[ab.trigger]}·パワー-${ab.n}${ab.target === 'opp' ? '(相手)' : ''}+${oricaAbilityCost(ab)}`);
+        else if (ab.action === 'bounce') parts.push(`${ORICA_TRIGGER_SHORT[ab.trigger]}·バウンス${ab.target === 'opp' ? '(相手)' : ''}+${oricaAbilityCost(ab)}`);
+        else parts.push(`${ORICA_TRIGGER_SHORT[ab.trigger]}·${ORICA_ACTION_SHORT[ab.action]}×${ab.n}${ab.target === 'opp' ? '(相手)' : ''}+${oricaAbilityCost(ab)}`);
       });
       el.textContent = `自動コスト: ${cost}（${parts.join(' ＋ ')}）`;
       const pw = document.getElementById('orica-power-wrap');
@@ -3502,6 +3574,18 @@
     }
 
     // ターン開始処理
+    // オリカ「自分のターン終了時」トリガーの実行＋「このターン」のパワー低下を解除
+    async function runTurnEndTriggers(side) {
+      if (!G || G.over) return;
+      for (const inst of [...G[side].battle]) {
+        if (G.over) return;
+        if (inst.card && Array.isArray(inst.card.oricaAbilities) && inst.card.oricaAbilities.some(ab => ab && ab.trigger === 'turn_end')) {
+          await executeOricaAbilities(side, inst.card, 'turn_end');
+        }
+      }
+      ['player', 'enemy'].forEach(s => G[s].battle.forEach(c => { if (c.tempPowerDown) delete c.tempPowerDown; }));
+    }
+
     async function beginTurn(side) {
       if (!G || G.over) return;
       lockBusy();
@@ -3528,6 +3612,14 @@
           await drawCards(side, 1);
         }
         if (G.over) return;
+
+        // オリカ「自分のターン開始時」トリガー
+        for (const inst of [...G[side].battle]) {
+          if (G.over) break;
+          if (inst.card && Array.isArray(inst.card.oricaAbilities) && inst.card.oricaAbilities.some(ab => ab && ab.trigger === 'turn_start')) {
+            await executeOricaAbilities(side, inst.card, 'turn_start');
+          }
+        }
 
         if (side === 'enemy') {
           shouldRunAI = true;
@@ -4400,6 +4492,18 @@
     }
     const sendEvolutionBasesToGrave = moveEvolutionBasesToGrave; // 場を離れる全経路で使う共通エイリアス
 
+    // 進化元カードは、進化クリーチャーが手札に戻るときいっしょに手札へ戻す（手札が満員なら墓地へ）。
+    function returnEvolutionBasesToHand(side, inst) {
+      if (!inst || !Array.isArray(inst.underCards) || inst.underCards.length === 0) return;
+      inst.underCards.forEach(baseCard => {
+        const cardObj = (baseCard && baseCard.id && CARDS_DB[baseCard.id]) || baseCard;
+        const baseInst = { uid: 'c_' + (uidCounter++), cardId: cardObj.id, card: cardObj, tapped: false, summoningSick: true };
+        if (G[side].hand.length < 10) G[side].hand.push(baseInst);
+        else G[side].grave.push(baseInst);
+      });
+      inst.underCards = [];
+    }
+
     // パワー0以下のクリーチャーは破壊される（デュエマ本家ルール）。
     async function cleanupZeroPowerCreatures() {
       if (!G || G.over) return;
@@ -4487,6 +4591,7 @@
       if (!inst || !inst.card) return 0;
       const card = inst.card;
       let power = card.power || 0;
+      if (inst.tempPowerDown) power -= inst.tempPowerDown; // オリカ「パワーを下げる(このターン)」
       if (card.powerPerOpponentHand && G) {
         const opp = side === 'player' ? 'enemy' : 'player';
         power += card.powerPerOpponentHand * G[opp].hand.length;
@@ -4600,7 +4705,7 @@
       const idx = G[side].battle.findIndex(c => c.uid === inst.uid);
       if (idx === -1) return;
       const [removed] = G[side].battle.splice(idx, 1);
-      moveEvolutionBasesToGrave(side, removed);
+      returnEvolutionBasesToHand(side, removed); // 進化元もいっしょに手札へ戻す
       removed.tapped = false;
       removed.summoningSick = true;
       if (G[side].hand.length < 10) G[side].hand.push(removed);
@@ -4972,7 +5077,7 @@
             const idx = G[opp].battle.findIndex(c => c.uid === target.uid);
             if (idx !== -1) {
               const [inst] = G[opp].battle.splice(idx, 1);
-              moveEvolutionBasesToGrave(opp, inst);
+              returnEvolutionBasesToHand(opp, inst); // 進化元もいっしょに手札へ戻す
               inst.tapped = false;
               inst.summoningSick = true;
               if (G[opp].hand.length < 10) G[opp].hand.push(inst);
@@ -5429,6 +5534,18 @@
       });
     }
 
+    async function runTurnEndTriggers(side) {
+      if (!G || G.over) return;
+      for (const inst of [...G[side].battle]) {
+        if (G.over) return;
+        if (inst.card && Array.isArray(inst.card.oricaAbilities) && inst.card.oricaAbilities.some(ab => ab && ab.trigger === 'turn_end')) {
+          await executeOricaAbilities(side, inst.card, 'turn_end');
+        }
+      }
+      // 「このターン」のパワー低下はターン終了時に解除
+      ['player', 'enemy'].forEach(s => G[s].battle.forEach(c => { if (c.tempPowerDown) delete c.tempPowerDown; }));
+    }
+
     function advanceAfterTurnEnd(side) {
       if (!G || G.over) return null;
       if (G.extraTurnForfeit === side) {
@@ -5447,7 +5564,7 @@
     }
 
     // プレイヤーのターン終了
-    function playerEndTurn() {
+    async function playerEndTurn() {
       if (!G || G.over) return;
       if (G.active !== 'player') {
         SoundFX.cancel();
@@ -5466,6 +5583,7 @@
       }
       SoundFX.click();
       closeCenterCardModal();
+      await runTurnEndTriggers('player'); // ターン終了時トリガー＆パワー低下解除
       const nextSide = advanceAfterTurnEnd('player');
       if (nextSide) beginTurn(nextSide);
     }
@@ -5473,6 +5591,22 @@
     /* =========================================================================
        13. CPU AI ルーチン（マナチャージ → 召喚/呪文 → アタック）
     ========================================================================= */
+    // CPUの手札にある進化クリーチャーの進化元になり得るクリーチャーか（温存対象の判定）
+    function isEnemyEvolutionBase(inst) {
+      if (!G || !inst || !inst.card || inst.card.type !== 'creature') return false;
+      const c = inst.card;
+      return G.enemy.hand.some(h => {
+        const hc = h.card;
+        if (!hc || !hc.evolution || hc.id === c.id) return false;
+        if (Array.isArray(hc.evolutionRequirements)) {
+          // 進化Vは各要件のどれか1つを満たせば素材になり得る
+          return hc.evolutionRequirements.some(req => (Array.isArray(req) ? req : [req]).every(t => cardHasTribe(c, t)));
+        }
+        if (hc.evolutionTribe) return cardHasTribe(c, hc.evolutionTribe);
+        return getCardCivs(c).includes(hc.evolutionCiv || hc.civ);
+      });
+    }
+
     async function runEnemyAI() {
       if (!G || G.over) return;
       lockBusy();
@@ -5483,13 +5617,15 @@
 
         // 1. マナチャージ（マナ9未満なら1枚チャージ）
         if (canChargeMana('enemy') && G.enemy.hand.length > 0 && G.enemy.mana.length < 9) {
-          // 優先度: 切り札(デス・フェニックス等)と進化クリーチャーはマナに置かない。
+          // 優先度: 切り札(デス・フェニックス等)・進化クリーチャー・進化元(手札に複数ない場合)はマナに置かない。
           // S・トリガーは手札に残し、それ以外は重いカードほどマナに置いて色・本数を確保する。
           const TRUMP_IDS = ['DM12_DEATH_PHOENIX', 'DM13_ETERNAL_PHOENIX', 'DM10_BOLVAR'];
+          const evoBaseCount = G.enemy.hand.filter(isEnemyEvolutionBase).length;
           const manaScore = inst => {
             const c = inst.card;
             if (TRUMP_IDS.includes(c.id)) return -100;
             if (c.evolution) return -50;
+            if (isEnemyEvolutionBase(inst) && evoBaseCount < 2) return -90;
             if (c.st) return -10;
             return c.cost || 0;
           };
@@ -5499,8 +5635,8 @@
           let manaPick = null;
           if (ranked[0].score >= 0) {
             manaPick = ranked[0].inst;
-          } else if (G.enemy.mana.length < 3 && ranked.some(r => r.score > -100)) {
-            manaPick = ranked.find(r => r.score > -100).inst; // 序盤だけ軽いカードでカバー
+          } else if (G.enemy.mana.length < 3 && ranked.some(r => r.score > -50)) {
+            manaPick = ranked.find(r => r.score > -50).inst; // 序盤だけ軽いカードでカバー（進化・進化元は除く）
           }
           if (manaPick) await chargeManaFromHand('enemy', manaPick.uid);
           await wait(450);
@@ -5539,6 +5675,18 @@
           if (G.over) break;
           if (!G.enemy.battle.some(c => c.uid === atk.uid) || atk.tapped) continue;
 
+          const directNow = G.player.shields.length === 0;
+
+          // 進化元として温存したいクリーチャーは、ダイレクトアタックで勝てる時以外は攻撃しない
+          if (isEnemyEvolutionBase(atk) && !directNow) continue;
+
+          // ダイレクトアタックで勝てるなら、クリーチャー攻撃より優先してダイレクトアタック
+          if (directNow && !atk.card.cantAttackPlayer) {
+            await executeAttack('enemy', atk.uid, { type: 'direct' });
+            await wait(450);
+            break; // ブロックされた場合もターン終了処理へ進む
+          }
+
           // 相手のタップされたクリーチャーで確実に勝てる対象があれば殴り倒す
           const tappedTarget = G.player.battle
             .filter(pc => canAttackCreatureTarget('enemy', atk, pc) && getBattlePower('enemy', atk) > getBattlePower('player', pc) && !pc.card.slayer)
@@ -5551,19 +5699,14 @@
           }
 
           if (!atk.card.cantAttackPlayer) {
-            if (G.player.shields.length === 0) {
-              await executeAttack('enemy', atk.uid, { type: 'direct' });
-              await wait(450);
-              break; // ブロックされた場合もターン終了処理へ進む
-            } else {
-              await executeAttack('enemy', atk.uid, { type: 'shield', index: 0 });
-              await wait(450);
-            }
+            await executeAttack('enemy', atk.uid, { type: 'shield', index: 0 });
+            await wait(450);
           }
         }
 
         if (!G.over) {
           await wait(350);
+          await runTurnEndTriggers('enemy'); // ターン終了時トリガー＆パワー低下解除
           handBackToPlayer = advanceAfterTurnEnd('enemy');
         }
       } catch (err) {
