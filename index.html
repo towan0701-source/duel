@@ -665,6 +665,10 @@
             <div class="text-xs font-black text-fuchsia-200 mb-1.5">初心者ミッション</div>
             <div id="mission-beginner-list" class="flex flex-col gap-1.5"></div>
           </div>
+          <div>
+            <div class="text-xs font-black text-sky-200 mb-1.5">シーズンミッション <span class="text-[9px] font-bold text-slate-400">（毎月リセット）</span></div>
+            <div id="mission-season-list" class="flex flex-col gap-1.5"></div>
+          </div>
         </div>
       </section>
     </main>
@@ -845,6 +849,7 @@
         <div class="flex items-center justify-between mb-2 shrink-0">
           <span class="text-xs font-bold text-sky-300">所持カード一覧（タップで追加 / 詳細）</span>
           <span class="text-[10px] text-violet-200">紫の帯＝種族</span>
+          <span id="deck-dm-points" class="text-[10px] font-bold text-amber-300">DMポイント: 0P</span>
           <span class="text-[11px] text-slate-400">同名カード最大4枚</span>
         </div>
         <div id="collection-grid" class="flex-1 overflow-y-auto grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 content-start pr-1"></div>
@@ -1544,7 +1549,7 @@
       DM10_HURRICANE: { id:'DM10_HURRICANE', name:'ハリケーン・クロウラー', civ:'water', civs:['water'], type:'creature', cost:5, power:4000, rarity:'SR', pack:'DM10', icon:'wave', tribes:['earth_eater'], onPlay:'hurricane_exchange', desc:'■出た時、自分の手札をすべてマナへ移す。その後、同じ枚数を自分のマナから手札に戻す。' },
       DM10_BRIZENAGA: { id:'DM10_BRIZENAGA', name:'黒神龍ブライゼナーガ', civ:'dark', civs:['dark'], type:'creature', cost:6, power:9000, rarity:'SR', pack:'DM10', icon:'dragon', tribes:['dragon_zombie'], wBreaker:true, onPlay:'collect_own_all_shields', desc:'■W・ブレイカー。■出た時、自分のシールドをすべて手札に加える。その中のS・トリガーは使用できる。' },
       DM10_GAZIRA: { id:'DM10_GAZIRA', name:'冥府の覇者ガジラビュート', civ:'dark', civs:['dark'], type:'creature', cost:6, power:3000, rarity:'VR', pack:'DM10', icon:'demon', tribes:['demon_command'], onPlay:'burn_opponent_shield', desc:'■出た時、相手のシールドを1枚選び、S・トリガーを使わせず墓地へ置く。' },
-      DM10_BOLVAR: { id:'DM10_BOLVAR', name:'無双竜機ボルバルザーク', civ:'fire', civs:['fire','nature'], type:'creature', cost:7, power:6000, rarity:'VR', pack:'DM10', icon:'dragon', tribes:['armored_dragon','earth_dragon'], speedAttacker:true, wBreaker:true, dpHall:true, onPlay:'bolbalzark', desc:'■スピードアタッカー ■W・ブレイカー。■出た時、ほかのパワー6000のクリーチャーをすべて破壊し、このターンの後に自分の追加ターンを得る。その追加ターン終了時に敗北する。\n■DP殿堂：デッキには1枚まで。' },
+      DM10_BOLVAR: { id:'DM10_BOLVAR', name:'無双竜機ボルバルザーク', civ:'fire', civs:['fire','nature'], type:'creature', cost:7, power:6000, rarity:'VR', pack:'DM10', icon:'dragon', tribes:['armored_dragon','earth_dragon'], speedAttacker:true, wBreaker:true, dpHall:true, onPlay:'bolbalzark', desc:'■スピードアタッカー ■W・ブレイカー。■出た時、ほかのパワー6000以下のクリーチャーをすべて破壊し、このターンの後に自分の追加ターンを得る。その追加ターン終了時に敗北する。\n■DP殿堂：デッキには1枚まで。' },
 
       // DM-11 聖拳編 第2弾
       DM11_ETERNAL_BLADE: { id:'DM11_ETERNAL_BLADE', name:'英知と追撃の宝剣', civ:'water', civs:['water','dark'], type:'spell', cost:7, power:0, rarity:'SR', pack:'DM11', icon:'sword', onPlay:'eternal_blade', desc:'■相手のクリーチャー2体とマナ2枚を選ぶ。それぞれ相手が1枚を手札へ戻し、残りを墓地へ置く（クリーチャー側は1体破壊）。' },
@@ -1833,6 +1838,14 @@
     /* =========================================================================
        3. 美麗インラインSVGカードアートワーク生成（外部画像URL不要）
     ========================================================================= */
+    // カード画像（duel_(カードid).png）：読み込めなければ従来のアートのまま
+    const cardImageLoadState = {}; // id -> 'ok' | 'ng'
+    function getCardImageHtml(card) {
+      const id = String(card.id || '');
+      if (!id || cardImageLoadState[id] === 'ng') return '';
+      return `<img class="absolute inset-0 w-full h-full object-cover" style="z-index:5;pointer-events:none" src="duel_${encodeURIComponent(id)}.png" alt="" onload="cardImageLoadState['${id}']='ok'" onerror="cardImageLoadState['${id}']='ng';this.remove()">`;
+    }
+
     function getCardSvgArt(card) {
       // カードごとに固有のシードを持つ抽象アートを生成（同一カードは常に同じ絵になる）
       let seed = 0;
@@ -1900,6 +1913,7 @@
 
     let userData = {
       gold: 3000, // 最初からパックをたくさん引いて遊べる！
+      dmPoints: 0, // カードの分解・生成に使うDMポイント
       collection: {},
       deck: [...STARTER_DECK]
     };
@@ -1957,6 +1971,7 @@
           const parsed = JSON.parse(raw);
           if (parsed && parsed.collection && Array.isArray(parsed.deck)) {
             userData = parsed;
+            if (!Number.isFinite(userData.dmPoints)) userData.dmPoints = 0;
             registerOricas();
             // 古いセーブデータも含め、DP殿堂カードは1枚を超えないよう補正する。
             const loadedCounts = {};
@@ -1975,6 +1990,7 @@
       } catch (e) {}
       userData = {
         gold: 3000,
+        dmPoints: 0,
         collection: initDefaultCollection(),
         deck: [...STARTER_DECK]
       };
@@ -2234,10 +2250,10 @@
     };
     const ORICA_TRIGGER_JA = { summon: '出た時', destroy: '破壊された時', attack: 'アタックする時', turn_end: '自分のターン終了時', turn_start: '自分のターン開始時' };
     const ORICA_TRIGGER_SHORT = { summon: '召喚時', destroy: '破壊時', attack: 'アタック時', turn_end: 'ターン終了時', turn_start: 'ターン開始時' };
-    const ORICA_ACTION_JA = { draw: 'カードを引く', handess: '手札をランダムに捨てる', mill: '山札の上から墓地へ', power_down: 'クリーチャー1体のパワーを下げる(このターン)', bounce: 'クリーチャー1体を手札に戻す' };
-    const ORICA_ACTION_SHORT = { draw: 'ドロー', handess: 'ハンデス', mill: '墓地送り', power_down: 'パワーDOWN', bounce: 'バウンス' };
+    const ORICA_ACTION_JA = { draw: 'カードを引く', handess: '手札をランダムに捨てる', mill: '山札の上から墓地へ', power_down: 'クリーチャー1体のパワーを下げる(このターン)', bounce: 'クリーチャー1体を手札に戻す', mana_mill: '山札の上からn枚マナゾーンに置く', mana_creature: 'クリーチャー1体をマナゾーンに置く' };
+    const ORICA_ACTION_SHORT = { draw: 'ドロー', handess: 'ハンデス', mill: '墓地送り', power_down: 'パワーDOWN', bounce: 'バウンス', mana_mill: 'マナ送り', mana_creature: 'クリーマナ' };
     const ORICA_TRIGGER_COST = { summon: 0, attack: 1, destroy: 0, turn_end: 1, turn_start: 1 };
-    const ORICA_ACTION_COST = { draw: 2, handess: 1, mill: 1, power_down: 1, bounce: 2 };
+    const ORICA_ACTION_COST = { draw: 2, handess: 1, mill: 1, power_down: 1, bounce: 2, mana_mill: 2, mana_creature: 2 };
 
     function oricaAbilityCost(ab) {
       const triggerCost = ORICA_TRIGGER_COST[ab.trigger] || 0;
@@ -2251,13 +2267,17 @@
         // nは指定不可（固定1体）
         return Math.max(1, 2 + triggerCost + oppCost);
       }
+      if (ab.action === 'mana_creature') {
+        // nは指定不可（固定1体）
+        return Math.max(1, 2 + triggerCost + oppCost);
+      }
       const n = Math.max(1, Math.min(3, ab.n || 1));
       return Math.max(1, (ORICA_ACTION_COST[ab.action] || 0) * n + triggerCost + oppCost);
     }
 
-    function oricaAbilityDesc(ab) {
+    function oricaAbilityDesc(ab, cardType = 'creature') {
       let n = ab.n || 1;
-      if (ab.action !== 'power_down' && ab.action !== 'bounce') n = Math.max(1, Math.min(3, n));
+      if (ab.action !== 'power_down' && ab.action !== 'bounce' && ab.action !== 'mana_creature') n = Math.max(1, Math.min(3, n));
       const self = ab.target !== 'opp';
       const who = self ? '自分は' : '相手は';
       let act = '';
@@ -2265,21 +2285,29 @@
       else if (ab.action === 'handess') act = `${who}手札をランダムに${n}枚捨てる`;
       else if (ab.action === 'power_down') act = `${self ? '自分の' : '相手の'}クリーチャー1体のパワーをこのターン-${n}する`;
       else if (ab.action === 'bounce') act = `${self ? '自分の' : '相手の'}クリーチャー1体を選び、持ち主の手札に戻す`;
+      else if (ab.action === 'mana_mill') act = `${self ? '自分の' : '相手の'}山札の上から${n}枚をマナゾーンに置く`;
+      else if (ab.action === 'mana_creature') act = `${self ? '自分の' : '相手の'}クリーチャー1体を選び、マナゾーンに置く`;
       else act = `${self ? '自分の' : '相手の'}山札の上から${n}枚を墓地に置く`;
-      return `■${ORICA_TRIGGER_JA[ab.trigger] || '出た時'}、${act}。`;
+      // 呪文は「出た時」が存在しないため、タイミング文字を付けない
+      const timing = (cardType === 'spell' && ab.trigger === 'summon') ? '' : `${ORICA_TRIGGER_JA[ab.trigger] || '出た時'}、`;
+      return `■${timing}${act}。`;
     }
 
     // コスト自動計算：パワー＋キーワード能力＋設定した能力ごとの加算。
     // 能力を複数付けるほど1個あたりが割引される（2個目以降それぞれ-1、最低1）。
     // 呪文はクリーチャーではないので合計からさらに-1（最低1）。
     function calcOricaCost(cfg) {
-      // クリーチャーはパワー1000ごとに+1（最低1）。呪文はクリーチャーより基本コストが軽い（基本0）。
+      // クリーチャーはパワー1000ごとに+1（最低1）。呪文は基本0。多色でもコストは変わらない。
+      // 進化は進化元となるクリーチャーが必要なぶん、コストが-2される。
+      // 最低コストは文明の数（例：3色なら最低コスト3）。
+      const civCount = Array.isArray(cfg.civs) && cfg.civs.length ? cfg.civs.length : 1;
       let cost = cfg.type === 'creature' ? Math.max(1, Math.ceil((cfg.power || 0) / 1000) - 1) : 0;
+      if (cfg.type === 'creature' && cfg.evolution) cost -= 2;
       Object.keys(ORICA_ABILITY_COST).forEach(k => { if (cfg[k]) cost += ORICA_ABILITY_COST[k]; });
       const abilityCosts = (cfg.oricaAbilities || []).map(oricaAbilityCost).sort((a, b) => b - a);
       abilityCosts.forEach((c, i) => { cost += Math.max(1, c - i); });
       if (cfg.type === 'spell') cost = Math.max(1, cost - 1); // 呪文割引
-      return Math.max(1, Math.min(15, cost));
+      return Math.max(civCount, Math.min(15, cost));
     }
 
     // オリカ能力の実行（召喚時／破壊された時／アタックする時）
@@ -2315,6 +2343,39 @@
             await animateCardFromDeckToZone(targetSide, 'grave', inst.card, { faceUp: false, duration: 320, suckSpin: true });
           }
           if (cnt) showToast(`🪦 ${targetName}の山札の上から${cnt}枚を墓地に置いた`, 'info');
+          checkDeckOut(); // 山札が0枚になったら負け
+        } else if (ab.action === 'mana_mill') {
+          // 山札の上からn枚をマナゾーンに置く（n=1〜3）
+          let cnt = 0;
+          for (let i = 0; i < n && G[targetSide].deck.length; i++) {
+            const inst = G[targetSide].deck.pop();
+            inst.tapped = getCardCivs(inst.card).length > 1;
+            G[targetSide].mana.push(inst);
+            cnt++;
+            renderBattle();
+            await animateCardFromDeckToZone(targetSide, 'mana', inst.card, { faceUp: true, duration: 420, suckSpin: true });
+          }
+          if (cnt) showToast(`🌿 ${targetName}の山札の上から${cnt}枚をマナゾーンに置いた`, 'success');
+          checkDeckOut(); // 山札が0枚になったら負け
+        } else if (ab.action === 'mana_creature') {
+          // クリーチャー1体をマナゾーンに置く（n指定不可）
+          const cands = G[targetSide].battle;
+          if (cands.length) {
+            const t = await selectTargetCreature(side, cands, `マナゾーンに置く${targetSide === 'player' ? '自分' : '相手'}のクリーチャーを選択`);
+            if (t) {
+              await playBounceEffectOnUid(t.uid);
+              const idx = G[targetSide].battle.findIndex(c => c.uid === t.uid);
+              if (idx !== -1) {
+                const [inst] = G[targetSide].battle.splice(idx, 1);
+                moveEvolutionBasesToGrave(targetSide, inst);
+                inst.tapped = false;
+                G[targetSide].mana.push(inst);
+                await resolveCreatureLeaveEffect(targetSide, inst);
+                renderBattle();
+                showToast(`🌿 「${inst.card.name}」をマナゾーンに置いた！`, 'success');
+              }
+            }
+          }
         } else if (ab.action === 'power_down') {
           // 対象のクリーチャー1体のパワーをこのターン-nする（n=1000〜5000）
           const pd = Math.max(1000, Math.min(5000, ab.n || 1000));
@@ -2350,18 +2411,26 @@
       (userData.oricas || []).forEach(c => { if (c && c.id) CARDS_DB[c.id] = c; });
     }
 
+    function readOricaCivs() {
+      const wrap = document.getElementById('orica-civ-boxes');
+      if (!wrap) return ['dark'];
+      const sel = [...wrap.querySelectorAll('input:checked')].map(i => i.value);
+      return sel.length ? sel : ['dark'];
+    }
+
     function readOricaForm() {
       const type = document.getElementById('orica-type')?.value || 'creature';
       const power = type === 'creature' ? Math.max(0, Math.min(15000, parseInt(document.getElementById('orica-power')?.value, 10) || 0)) : 0;
       const cfg = {
         name: (document.getElementById('orica-name')?.value || '').trim().slice(0, 20),
-        civ: document.getElementById('orica-civ')?.value || 'dark',
+        civs: readOricaCivs(),
         type, power,
         st: !!document.getElementById('orica-st')?.checked,
         blocker: !!document.getElementById('orica-blocker')?.checked,
         speedAttacker: !!document.getElementById('orica-sa')?.checked,
         slayer: !!document.getElementById('orica-slayer')?.checked,
         wBreaker: !!document.getElementById('orica-wb')?.checked,
+        evolution: type === 'creature' && !!document.getElementById('orica-evo')?.checked,
         oricaAbilities: collectOricaAbilities()
       };
       return applyOricaCivRules(cfg); // 文明制限は保存時にも必ず適用
@@ -2369,9 +2438,11 @@
 
     // 文明ごとの能力制限: スピードアタッカー=火のみ / スレイヤー=闇のみ / ブロッカー=光・水・闇のみ
     function applyOricaCivRules(cfg) {
-      if (cfg.speedAttacker && cfg.civ !== 'fire') cfg.speedAttacker = false;
-      if (cfg.slayer && cfg.civ !== 'dark') cfg.slayer = false;
-      if (cfg.blocker && !['light', 'water', 'dark'].includes(cfg.civ)) cfg.blocker = false;
+      const civs = Array.isArray(cfg.civs) && cfg.civs.length ? cfg.civs : [cfg.civ || 'dark'];
+      // 多色でもキーワード能力は設定できる（対応する文明を含んでいればOK）
+      if (cfg.speedAttacker && !civs.includes('fire')) cfg.speedAttacker = false;
+      if (cfg.slayer && !civs.includes('dark')) cfg.slayer = false;
+      if (cfg.blocker && !civs.some(c => ['light', 'water', 'dark'].includes(c))) cfg.blocker = false;
       return cfg;
     }
 
@@ -2383,7 +2454,7 @@
         const rawN = parseInt(row.querySelector('.orica-n')?.value, 10) || 1;
         let n;
         if (action === 'power_down') n = Math.max(1000, Math.min(5000, Math.round(rawN / 1000) * 1000));
-        else if (action === 'bounce') n = 1; // n指定不可
+        else if (action === 'bounce' || action === 'mana_creature') n = 1; // n指定不可
         else n = Math.max(1, Math.min(3, rawN));
         return {
           trigger: row.querySelector('.orica-trig')?.value || 'summon',
@@ -2405,7 +2476,7 @@
           <option value="summon">①召喚時</option><option value="destroy">①破壊された時</option><option value="attack">①アタックする時</option><option value="turn_end">①自分のターン終了時</option><option value="turn_start">①自分のターン開始時</option>
         </select>
         <select class="orica-act bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-[10px] text-white" onchange="onOricaAbilityActionChange(this)">
-          <option value="draw">②カードを引く</option><option value="handess">②手札をランダムに捨てる</option><option value="mill">②山札の上から墓地へ</option><option value="power_down">②パワーを下げる(このターン)</option><option value="bounce">②クリーチャー1体を手札に戻す</option>
+          <option value="draw">②カードを引く</option><option value="handess">②手札をランダムに捨てる</option><option value="mill">②山札の上から墓地へ</option><option value="power_down">②パワーを下げる(このターン)</option><option value="bounce">②クリーチャー1体を手札に戻す</option><option value="mana_mill">②山札の上からn枚マナゾーンに置く</option><option value="mana_creature">②クリーチャー1体をマナゾーンに置く</option>
         </select>
         <select class="orica-tgt bg-slate-900 border border-slate-600 rounded px-1 py-0.5 text-[10px] text-white" onchange="updateOricaPreview()">
           <option value="self">③自分</option><option value="opp">③対戦相手</option>
@@ -2426,7 +2497,7 @@
         if (actSel.value === 'power_down') {
           nIn.min = 1000; nIn.max = 5000; nIn.step = 1000; nIn.value = 2000;
           nIn.classList.remove('hidden');
-        } else if (actSel.value === 'bounce') {
+        } else if (actSel.value === 'bounce' || actSel.value === 'mana_creature') {
           nIn.classList.add('hidden'); // n指定不可
         } else {
           nIn.min = 1; nIn.max = 3; nIn.step = 1; nIn.value = 1;
@@ -2446,11 +2517,11 @@
       const el = document.getElementById('orica-cost-preview');
       if (!el) return;
       // 文明制限のUI反映（火以外SA不可 / 闇以外スレイヤー不可 / 火・自然はブロッカー不可）
-      const civSel = document.getElementById('orica-civ')?.value || 'dark';
+      const civs = readOricaCivs();
       const rules = [
-        ['orica-sa', civSel === 'fire'],
-        ['orica-slayer', civSel === 'dark'],
-        ['orica-blocker', ['light', 'water', 'dark'].includes(civSel)]
+        ['orica-sa', civs.includes('fire')],
+        ['orica-slayer', civs.includes('dark')],
+        ['orica-blocker', civs.some(c => ['light', 'water', 'dark'].includes(c))]
       ];
       rules.forEach(([id, ok]) => {
         const cb = document.getElementById(id);
@@ -2459,15 +2530,24 @@
       const note = document.getElementById('orica-civ-note');
       if (note) {
         const parts = [];
-        parts.push(civSel === 'fire' ? 'SA可' : 'SA不可');
-        parts.push(civSel === 'dark' ? 'スレイヤー可' : 'スレイヤー不可');
-        parts.push(['light', 'water', 'dark'].includes(civSel) ? 'ブロッカー可' : 'ブロッカー不可');
-        note.textContent = `この文明で設定できる能力: ${parts.join(' / ')}`;
+        parts.push(civs.includes('fire') ? 'SA可' : 'SA不可');
+        parts.push(civs.includes('dark') ? 'スレイヤー可' : 'スレイヤー不可');
+        parts.push(civs.some(c => ['light', 'water', 'dark'].includes(c)) ? 'ブロッカー可' : 'ブロッカー不可');
+        note.textContent = `文明: ${civs.map(c => CIV_META[c].name).join('・')}${civs.length > 1 ? '（多色OK・対応文明を含めばキーワード能力も設定可）' : ''}｜最低コスト${civs.length}｜${parts.join(' / ')}`;
+      }
+      // 呪文では進化を選べない（チェックを自動解除）
+      const evoCb = document.getElementById('orica-evo');
+      const typeSel = document.getElementById('orica-type');
+      if (evoCb) {
+        const isCreature = (typeSel?.value || 'creature') === 'creature';
+        evoCb.disabled = !isCreature;
+        if (!isCreature) evoCb.checked = false;
       }
       const cfg = readOricaForm();
       const cost = calcOricaCost(cfg);
       const parts = [];
       parts.push(cfg.type === 'creature' ? `パワー${cfg.power}→基本${Math.max(1, Math.ceil(cfg.power / 1000) - 1)}` : '呪文→基本0');
+      if (cfg.evolution) parts.push('進化(-2)');
       Object.keys(ORICA_ABILITY_COST).forEach(k => { if (cfg[k]) parts.push(ORICA_ABILITY_LABEL[k]); });
       (cfg.oricaAbilities || []).forEach(ab => {
         if (ab.action === 'power_down') parts.push(`${ORICA_TRIGGER_SHORT[ab.trigger]}·パワー-${ab.n}${ab.target === 'opp' ? '(相手)' : ''}+${oricaAbilityCost(ab)}`);
@@ -2485,9 +2565,13 @@
       <div class="flex flex-col gap-2 mb-2">
         <input id="orica-name" maxlength="20" placeholder="カード名（最大20文字）" class="w-full bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white placeholder-slate-500" oninput="updateOricaPreview()" />
         <div class="grid grid-cols-2 gap-2">
-          <select id="orica-civ" class="bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white" onchange="updateOricaPreview()">
-            <option value="light">光文明 👼</option><option value="water">水文明 💧</option><option value="dark" selected>闇文明 👻</option><option value="fire">火文明 🔥</option><option value="nature">自然文明 🌿</option>
-          </select>
+          <div id="orica-civ-boxes" class="flex flex-wrap gap-x-3 gap-y-1 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5">
+            <label class="flex items-center gap-1 text-[10px] text-yellow-200"><input type="checkbox" value="light" class="orica-civ-check accent-yellow-400" onchange="updateOricaPreview()" />光 👼</label>
+            <label class="flex items-center gap-1 text-[10px] text-sky-200"><input type="checkbox" value="water" class="orica-civ-check accent-sky-400" onchange="updateOricaPreview()" />水 💧</label>
+            <label class="flex items-center gap-1 text-[10px] text-purple-200"><input type="checkbox" value="dark" class="orica-civ-check accent-purple-400" checked onchange="updateOricaPreview()" />闇 👻</label>
+            <label class="flex items-center gap-1 text-[10px] text-red-200"><input type="checkbox" value="fire" class="orica-civ-check accent-red-400" onchange="updateOricaPreview()" />火 🔥</label>
+            <label class="flex items-center gap-1 text-[10px] text-emerald-200"><input type="checkbox" value="nature" class="orica-civ-check accent-emerald-400" onchange="updateOricaPreview()" />自然 🌿</label>
+          </div>
           <select id="orica-type" class="bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white" onchange="updateOricaPreview()">
             <option value="creature">クリーチャー</option><option value="spell">呪文</option>
           </select>
@@ -2500,9 +2584,10 @@
         <div class="grid grid-cols-2 gap-1.5">
           <label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input id="orica-st" type="checkbox" onchange="updateOricaPreview()" /> S・トリガー(+1)</label>
           <label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input id="orica-blocker" type="checkbox" onchange="updateOricaPreview()" /> ブロッカー(+1)</label>
-          <label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input id="orica-sa" type="checkbox" onchange="updateOricaPreview()" /> スピードアタッカー(+2)</label>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input id="orica-sa" type="checkbox" onchange="updateOricaPreview()" /> スピードアタッカー(+1)</label>
           <label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input id="orica-slayer" type="checkbox" onchange="updateOricaPreview()" /> スレイヤー(+1)</label>
-          <label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input id="orica-wb" type="checkbox" onchange="updateOricaPreview()" /> W・ブレイカー(+2)</label>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input id="orica-wb" type="checkbox" onchange="updateOricaPreview()" /> W・ブレイカー(+1)</label>
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-200"><input id="orica-evo" type="checkbox" onchange="updateOricaPreview()" /> 進化(同文明の上に置く・-2)</label>
         </div>
         <div class="text-[11px] font-black text-fuchsia-200 mt-1">能力ビルダー（アノニマスカード式）</div>
         <div id="orica-abilities" class="flex flex-col gap-1.5"></div>
@@ -2532,15 +2617,17 @@
       const cost = calcOricaCost(cfg);
       const id = 'ORICA_' + Date.now().toString(36) + '_' + Math.floor(Math.random() * 9999);
       const lines = [];
+      if (cfg.evolution) lines.push('■進化：同文明のクリーチャー1体の上に置く。');
       if (cfg.st) lines.push('■S・トリガー');
       if (cfg.blocker) lines.push('■ブロッカー');
       if (cfg.speedAttacker) lines.push('■スピードアタッカー');
       if (cfg.slayer) lines.push('■スレイヤー');
       if (cfg.wBreaker) lines.push('■W・ブレイカー');
-      (cfg.oricaAbilities || []).forEach(ab => lines.push(oricaAbilityDesc(ab)));
+      (cfg.oricaAbilities || []).forEach(ab => lines.push(oricaAbilityDesc(ab, cfg.type)));
       const card = {
-        id, name: cfg.name, civ: cfg.civ, type: cfg.type,
+        id, name: cfg.name, civ: (cfg.civs && cfg.civs[0]) || 'dark', civs: cfg.civs, type: cfg.type,
         cost, power: cfg.type === 'creature' ? cfg.power : 0,
+        evolution: cfg.evolution || undefined, evolutionCiv: cfg.evolution ? ((cfg.civs && cfg.civs[0]) || 'dark') : undefined,
         rarity: 'OR', pack: 'ORICA', icon: 'orica', orica: true,
         st: cfg.st || undefined, blocker: cfg.blocker || undefined,
         speedAttacker: cfg.speedAttacker || undefined, slayer: cfg.slayer || undefined,
@@ -2602,6 +2689,13 @@
       { key: 'begin_pack', name: 'パックを1回開封する', goal: 1, reward: 50, track: 'pack' },
       { key: 'begin_deck', name: 'デッキを1回保存する', goal: 1, reward: 50, track: 'deck_save' }
     ];
+    const SEASON_MISSIONS = [
+      { key: 'season_battle', name: 'CPU対戦を20回プレイする', goal: 20, reward: 300, track: 'battle' },
+      { key: 'season_win', name: 'CPU対戦で15勝する', goal: 15, reward: 500, track: 'battle_win' },
+      { key: 'season_pack', name: 'パックを10回開封する', goal: 10, reward: 300, track: 'pack' },
+      { key: 'season_deck', name: 'デッキを5回保存する', goal: 5, reward: 200, track: 'deck_save' }
+    ];
+    function seasonKey() { return new Date().toISOString().slice(0, 7); } // 毎月リセット
     function todayKey() { return new Date().toISOString().slice(0, 10); }
     function ensureMissions() {
       if (!userData.missions) userData.missions = {};
@@ -2609,11 +2703,14 @@
         userData.missions.daily = { date: todayKey(), progress: {}, claimed: {} };
       }
       if (!userData.missions.beginner) userData.missions.beginner = { progress: {}, claimed: {} };
+      if (!userData.missions.season || userData.missions.season.month !== seasonKey()) {
+        userData.missions.season = { month: seasonKey(), progress: {}, claimed: {} };
+      }
     }
     function trackMission(type, amount = 1) {
       ensureMissions();
-      const lists = [DAILY_MISSIONS, BEGINNER_MISSIONS];
-      const groups = [userData.missions.daily, userData.missions.beginner];
+      const lists = [DAILY_MISSIONS, BEGINNER_MISSIONS, SEASON_MISSIONS];
+      const groups = [userData.missions.daily, userData.missions.beginner, userData.missions.season];
       lists.forEach((list, li) => {
         list.forEach(m => {
           if (m.track !== type) return;
@@ -2627,7 +2724,7 @@
     }
     function claimMission(groupName, key) {
       ensureMissions();
-      const def = (groupName === 'daily' ? DAILY_MISSIONS : BEGINNER_MISSIONS).find(m => m.key === key);
+      const def = (groupName === 'daily' ? DAILY_MISSIONS : groupName === 'season' ? SEASON_MISSIONS : BEGINNER_MISSIONS).find(m => m.key === key);
       const group = userData.missions[groupName];
       if (!def || !group || group.claimed[key]) return;
       if ((group.progress[key] || 0) < def.goal) { SoundFX.error(); return; }
@@ -2642,7 +2739,8 @@
     function renderMissionPanel() {
       const dailyEl = document.getElementById('mission-daily-list');
       const beginEl = document.getElementById('mission-beginner-list');
-      if (!dailyEl || !beginEl || !userData) return;
+      const seasonEl = document.getElementById('mission-season-list');
+      if (!dailyEl || !beginEl || !seasonEl || !userData) return;
       ensureMissions();
       const build = (list, group, groupName) => list.map(m => {
         const prog = Math.min(m.goal, group.progress[m.key] || 0);
@@ -2663,6 +2761,7 @@
       }).join('');
       dailyEl.innerHTML = build(DAILY_MISSIONS, userData.missions.daily, 'daily');
       beginEl.innerHTML = build(BEGINNER_MISSIONS, userData.missions.beginner, 'beginner');
+      seasonEl.innerHTML = build(SEASON_MISSIONS, userData.missions.season, 'season');
       const noteEl = document.getElementById('mission-daily-note');
       if (noteEl) noteEl.textContent = '※毎日リセット（UTC）';
     }
@@ -2675,6 +2774,8 @@
       if (packGold) packGold.textContent = userData.gold;
 
       const statusEl = document.getElementById('home-deck-status');
+      const deckDm = document.getElementById('deck-dm-points');
+      if (deckDm) deckDm.textContent = `DMポイント: ${userData.dmPoints || 0}P`;
       if (statusEl) {
         const len = userData.deck.length;
         if (len === 40) {
@@ -2833,6 +2934,7 @@
         <!-- アートワーク -->
         <div class="w-full h-[58%] relative overflow-hidden">
           ${getCardSvgArt(card)}
+          ${getCardImageHtml(card)}
           ${card.type === 'creature' ? `<div class="absolute bottom-0.5 left-0.5 z-10 max-w-[78%] px-1 py-[2px] rounded bg-violet-950/95 border border-violet-300/80 shadow-lg flex items-center gap-0.5 overflow-hidden" title="種族：${tribeDisplay}"><span class="shrink-0 text-[6px] ${isLarge ? 'text-[9px]' : ''} font-black text-violet-200">種族</span><span class="min-w-0 text-[6px] ${isLarge ? 'text-[10px]' : ''} font-black text-white truncate">${tribeDisplay}</span></div>` : ''}
           <div class="absolute bottom-0.5 right-0.5 flex flex-wrap gap-0.5 justify-end">${tagsHtml}</div>
         </div>
@@ -2971,11 +3073,64 @@
       });
     }
 
+    /* =========================================================================
+       DMポイント（カードの分解・生成）※オリカは対象外
+    ========================================================================= */
+    const DM_POINT_TABLE = {
+      SR: { gen: 2400, dis: 600 },
+      VR: { gen: 800, dis: 200 },
+      R:  { gen: 300, dis: 70 },
+      U:  { gen: 100, dis: 20 },
+      C:  { gen: 50, dis: 10 }
+    };
+    function dmPointsOf(card) { return card && !card.orica ? (DM_POINT_TABLE[card.rarity] || null) : null; }
+
+    function disassembleCard(cardId) {
+      const card = CARDS_DB[cardId];
+      if (card && card.orica) { showToast('オリカは分解できません', 'warn'); return; }
+      const pts = dmPointsOf(card);
+      if (!pts) { showToast('このカードは分解できません', 'warn'); return; }
+      if (!(userData.collection[cardId] > 0)) { SoundFX.error(); showToast('所持していません', 'warn'); return; }
+      if ((userData.collection[cardId] - 1) < getDeckCountOf(cardId)) { SoundFX.error(); showToast('デッキで使用中のため分解できません', 'warn'); return; }
+      userData.collection[cardId]--;
+      userData.dmPoints += pts.dis;
+      saveUserData();
+      SoundFX.packOpen(false);
+      showToast(`♻️「${card.name}」を分解！ DMポイント+${pts.dis}（所持 ${userData.dmPoints}P）`, 'success');
+      if (!document.getElementById('screen-deck').classList.contains('hidden')) renderDeckBuilder();
+    }
+
+    function generateCard(cardId) {
+      const card = CARDS_DB[cardId];
+      if (card && card.orica) { showToast('オリカは生成できません', 'warn'); return; }
+      const pts = dmPointsOf(card);
+      if (!pts) { showToast('このカードは生成できません', 'warn'); return; }
+      if ((userData.collection[cardId] || 0) >= 4) { showToast('同名カードは4枚までです', 'warn'); return; }
+      if (userData.dmPoints < pts.gen) { SoundFX.error(); showToast(`DMポイントが足りません（${pts.gen}P必要）`, 'warn'); return; }
+      userData.dmPoints -= pts.gen;
+      userData.collection[cardId] = (userData.collection[cardId] || 0) + 1;
+      saveUserData();
+      SoundFX.packOpen(false);
+      showToast(`✨「${card.name}」を生成！ DMポイント-${pts.gen}（所持 ${userData.dmPoints}P）`, 'success');
+      if (!document.getElementById('screen-deck').classList.contains('hidden')) renderDeckBuilder();
+    }
+
     function showCardDetailModal(card, backToZone = false) {
       const cardEl = createCardElement(card, 'large', { showGlow: true });
       const wrap = document.createElement('div');
       wrap.className = 'flex flex-col items-center gap-3';
       wrap.appendChild(cardEl);
+      // カードID表示（duel_(ID).png の画像ファイル名確認用）
+      const idPanel = document.createElement('div');
+      idPanel.className = 'w-full bg-slate-950/90 border border-slate-600 rounded-xl px-3 py-1.5 flex items-center justify-between gap-2';
+      const idLabel = document.createElement('span');
+      idLabel.className = 'text-[9px] font-black tracking-wider text-slate-400 shrink-0';
+      idLabel.textContent = 'CARD ID';
+      const idValue = document.createElement('span');
+      idValue.className = 'text-[11px] font-bold text-sky-200 font-cyber text-right break-all';
+      idValue.textContent = card.id;
+      idPanel.append(idLabel, idValue);
+      wrap.appendChild(idPanel);
       const tribePanel = document.createElement('div');
       tribePanel.className = 'w-full bg-violet-950/70 border border-violet-400/70 rounded-xl px-3 py-2';
       const tribeTitle = document.createElement('div');
@@ -2990,6 +3145,33 @@
       p.className = 'w-full bg-slate-950/90 border border-slate-700 rounded-xl p-3 text-xs text-slate-200 whitespace-pre-line';
       p.textContent = card.desc;
       wrap.appendChild(p);
+      // バトル中でなければDMポイントの分解・生成ボタンを表示（オリカは対象外）
+      if (!G) {
+        const pts = dmPointsOf(card);
+        const dmPanel = document.createElement('div');
+        dmPanel.className = 'w-full bg-amber-950/60 border border-amber-500/60 rounded-xl px-3 py-2 flex items-center justify-between gap-2';
+        const dmInfo = document.createElement('div');
+        dmInfo.className = 'text-[10px] font-bold text-amber-200';
+        dmInfo.textContent = pts
+          ? `生成 ${pts.gen}P ／ 分解 +${pts.dis}P　（所持 ${userData.dmPoints || 0}P）`
+          : (card.orica ? '※オリカは分解・生成できません' : '※このカードは分解・生成できません');
+        dmPanel.appendChild(dmInfo);
+        if (pts) {
+          const btnRow = document.createElement('div');
+          btnRow.className = 'flex gap-1 shrink-0';
+          const genBtn = document.createElement('button');
+          genBtn.className = 'px-2 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-[10px] font-black text-white border border-emerald-300/60';
+          genBtn.textContent = `✨生成 (${pts.gen}P)`;
+          genBtn.onclick = () => { generateCard(card.id); };
+          const disBtn = document.createElement('button');
+          disBtn.className = 'px-2 py-1 rounded bg-rose-800 hover:bg-rose-700 text-[10px] font-black text-white border border-rose-300/60';
+          disBtn.textContent = `♻️分解 (+${pts.dis}P)`;
+          disBtn.onclick = () => { disassembleCard(card.id); };
+          btnRow.append(genBtn, disBtn);
+          dmPanel.appendChild(btnRow);
+        }
+        wrap.appendChild(dmPanel);
+      }
       // ゾーンモーダルから開いた場合は、閉じるとゾーン一覧に戻る（ゾーン自体は閉じない）
       const closeDetail = () => {
         if (backToZone && currentZoneModal) openZoneModal(currentZoneModal.side, currentZoneModal.zoneType);
@@ -3480,8 +3662,12 @@
     }
 
     // 使用可能マナ（アンタップマナ枚数）
+    // レインボー（5色）カードはマナとして数えない
+    function isRainbowCard(card) {
+      return getCardCivs(card).length >= 5;
+    }
     function getAvailableMana(side) {
-      return G[side].mana.filter(m => !m.tapped).length;
+      return G[side].mana.filter(m => !m.tapped && !isRainbowCard(m.card)).length;
     }
 
     function getCardCivs(card) {
@@ -3495,7 +3681,7 @@
     // マナゾーンにある文明一覧（多色カードはすべての文明を供給する）
     function getManaCivs(side) {
       const set = new Set();
-      G[side].mana.forEach(m => getCardCivs(m.card).forEach(civ => set.add(civ)));
+      G[side].mana.forEach(m => { if (!isRainbowCard(m.card)) getCardCivs(m.card).forEach(civ => set.add(civ)); });
       return set;
     }
 
@@ -3525,7 +3711,9 @@
         return [...new Map(all.map(inst => [inst.uid, inst])).values()];
       }
       if (card.evolutionTribe) return getEvolutionCandidatesForRequirement(side, card.evolutionTribe);
-      return G[side].battle.filter(inst => inst.card && inst.card.type === 'creature' && getCardCivs(inst.card).includes(card.evolutionCiv || card.civ));
+      // レインボー進化：進化元は進化先のいずれかの文明を含んでいればOK
+      const reqCivs = getCardCivs(card);
+      return G[side].battle.filter(inst => inst.card && inst.card.type === 'creature' && getCardCivs(inst.card).some(civ => reqCivs.includes(civ)));
     }
 
     function hasEvolutionMaterials(side, card) {
@@ -3562,7 +3750,7 @@
     // 文明条件を満たすマナを優先し、残りを通常コストとしてタップする。
     function payManaCost(side, card) {
       let need = getEffectiveCardCost(side, card);
-      const untapped = G[side].mana.filter(m => !m.tapped);
+      const untapped = G[side].mana.filter(m => !m.tapped && !isRainbowCard(m.card));
       const requiredCivs = getCardCivs(card);
       const colorMana = untapped.find(m => requiredCivs.some(civ => getCardCivs(m.card).includes(civ)));
       if (colorMana && need > 0) {
@@ -3664,6 +3852,13 @@
         renderBattle();
         await wait(fromAbility ? 120 : 80);
       }
+    }
+
+    // 山札が0枚になった瞬間に敗北する（ライブラリアウト）
+    function checkDeckOut() {
+      if (!G || G.over) return;
+      if (G.player.deck.length === 0) endGame(false, '山札が0枚になった（ライブラリアウト）');
+      else if (G.enemy.deck.length === 0) endGame(true, '山札が0枚になった（ライブラリアウト）');
     }
 
     function setHint(text) {
@@ -4585,6 +4780,7 @@
       if (boosted > 0) {
         showToast(`${side === 'player' ? 'あなた' : G.enemyName}はマナを+${boosted}ブースト！`, 'success');
       }
+      checkDeckOut(); // 山札が0枚になったら負け
     }
 
     function getBattlePower(side, inst) {
@@ -4640,12 +4836,30 @@
         return Promise.resolve(sorted[0]);
       }
       return new Promise(resolve => {
-        const actions = candidates.map(item => ({
-          label: labelOf(item),
-          cls: 'btn-duel px-3 py-2 rounded-xl text-xs font-bold text-white',
-          onClick: () => { closeGenericModal(); resolve(item); }
-        }));
-        openGenericModal(title, '<p class="text-xs text-slate-300">選ぶカードを指定してください。</p>', actions, false);
+        // 手札・マナ・墓地なども、クリーチャー選択と同じくカードを並べたウィンドウで選ぶ
+        openGenericModal(title, '', [{ label: 'キャンセル', cls: 'px-4 py-2 rounded-xl bg-slate-700 text-xs font-bold', onClick: () => { closeGenericModal(); resolve(null); } }], false);
+        const body = document.getElementById('modal-body');
+        body.innerHTML = '';
+        const note = document.createElement('p');
+        note.className = 'text-xs text-slate-300 text-center mb-2';
+        note.textContent = '選ぶカードをタップしてください。';
+        body.appendChild(note);
+        const grid = document.createElement('div');
+        grid.className = 'flex flex-wrap justify-center gap-2 py-1';
+        candidates.forEach(item => {
+          const el = createCardElement(item.card, 'field', { extraClass: item.tapped ? 'opacity-60' : '' });
+          el.style.cursor = 'pointer';
+          el.title = labelOf(item);
+          el.onclick = () => { SoundFX.click(); closeGenericModal(); resolve(item); };
+          if (item.tapped) {
+            const tag = document.createElement('div');
+            tag.className = 'absolute inset-0 bg-slate-950/45 flex items-center justify-center text-[10px] font-black text-rose-300';
+            tag.textContent = '使用済';
+            el.appendChild(tag);
+          }
+          grid.appendChild(el);
+        });
+        body.appendChild(grid);
       });
     }
 
@@ -4762,6 +4976,7 @@
         }
         renderBattle();
         if (milled) showToast(`🪦 山札の上から${milled}枚を墓地に置いた`, 'info');
+        checkDeckOut(); // 山札が0枚になったら負け
         await wait(120);
         return milled;
       };
@@ -4917,8 +5132,8 @@
         }
         case 'bolbalzark': {
           const victims = [
-            ...G.player.battle.filter(inst => inst.uid !== sourceUid && getBattlePower('player', inst) === 6000).map(inst => ({ side:'player', uid:inst.uid })),
-            ...G.enemy.battle.filter(inst => inst.uid !== sourceUid && getBattlePower('enemy', inst) === 6000).map(inst => ({ side:'enemy', uid:inst.uid }))
+            ...G.player.battle.filter(inst => inst.uid !== sourceUid && getBattlePower('player', inst) <= 6000).map(inst => ({ side:'player', uid:inst.uid })),
+            ...G.enemy.battle.filter(inst => inst.uid !== sourceUid && getBattlePower('enemy', inst) <= 6000).map(inst => ({ side:'enemy', uid:inst.uid }))
           ];
           for (const victim of victims) await destroyCreature(victim.side, victim.uid);
           G.extraTurnPending = side;
@@ -5026,6 +5241,7 @@
             G[side].shields.push(top);
             renderBattle();
             showToast(`🛡️ シールドが1枚追加された！`, 'success');
+            checkDeckOut(); // 山札が0枚になったら負け
             await wait(200);
           }
           break;
@@ -5117,12 +5333,12 @@
           break;
         }
         case 'destroy_2000': {
-          const target = await selectTargetCreature(side, G[opp].battle.filter(c => c.card.power <= 2000), '破壊する相手クリーチャー（2000以下）を選択');
+          const target = await selectTargetCreature(side, G[opp].battle.filter(c => getBattlePower(opp, c) <= 2000), '破壊する相手クリーチャー（2000以下）を選択');
           if (target) await destroyCreature(opp, target.uid);
           break;
         }
         case 'destroy_4000': {
-          const target = await selectTargetCreature(side, G[opp].battle.filter(c => c.card.power <= 4000), '破壊する相手クリーチャー（4000以下）を選択');
+          const target = await selectTargetCreature(side, G[opp].battle.filter(c => getBattlePower(opp, c) <= 4000), '破壊する相手クリーチャー（4000以下）を選択');
           if (target) await destroyCreature(opp, target.uid);
           break;
         }
@@ -5407,7 +5623,7 @@
               : st.battle.length < 7;
             else if (['mana_boost_1', 'discard_1', 'draw_2_discard_1'].includes(card.onPlay)) triggered = true;
             else if (['destroy_one', 'bounce_one', 'mana_send_one', 'tap_all', 'burn_opponent_shield', 'soul_memory_shield'].includes(card.onPlay)) triggered = oppCreatures.length > 0 || card.onPlay === 'burn_opponent_shield';
-            else if (card.onPlay === 'destroy_4000') triggered = oppCreatures.some(c => c.card.power <= 4000);
+            else if (card.onPlay === 'destroy_4000') triggered = oppCreatures.some(c => getBattlePower(defenderSide, c) <= 4000);
           }
         }
 
@@ -5655,8 +5871,8 @@
               if (inst.card.type === 'spell') {
                 if (['destroy_one','bounce_one','mana_send_one','tap_all'].includes(inst.card.onPlay) && G.player.battle.length === 0) return false;
                 if (['destroy_untapped','tap_one'].includes(inst.card.onPlay) && G.player.battle.filter(c => !c.tapped).length === 0) return false;
-                if (inst.card.onPlay === 'destroy_2000' && G.player.battle.filter(c => c.card.power <= 2000).length === 0) return false;
-                if (inst.card.onPlay === 'destroy_4000' && G.player.battle.filter(c => c.card.power <= 4000).length === 0) return false;
+                if (inst.card.onPlay === 'destroy_2000' && G.player.battle.filter(c => getBattlePower('player', c) <= 2000).length === 0) return false;
+                if (inst.card.onPlay === 'destroy_4000' && G.player.battle.filter(c => getBattlePower('player', c) <= 4000).length === 0) return false;
               }
               return true;
             })
@@ -5947,13 +6163,13 @@
       document.getElementById('enemy-deck-count').textContent = G.enemy.deck.length;
       document.getElementById('enemy-grave-count').textContent = G.enemy.grave.length;
       document.getElementById('enemy-mana-avail').textContent = getAvailableMana('enemy');
-      document.getElementById('enemy-mana-max').textContent = G.enemy.mana.length;
+      document.getElementById('enemy-mana-max').textContent = G.enemy.mana.filter(m => !isRainbowCard(m.card)).length;
       renderManaCivDots('enemy-mana-civs', 'enemy');
 
       document.getElementById('player-deck-count').textContent = G.player.deck.length;
       document.getElementById('player-grave-count').textContent = G.player.grave.length;
       document.getElementById('player-mana-avail').textContent = getAvailableMana('player');
-      document.getElementById('player-mana-max').textContent = G.player.mana.length;
+      document.getElementById('player-mana-max').textContent = G.player.mana.filter(m => !isRainbowCard(m.card)).length;
       renderManaCivDots('player-mana-civs', 'player');
 
       const chargeBadge = document.getElementById('mana-charge-badge');
