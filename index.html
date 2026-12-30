@@ -531,6 +531,9 @@
         <button id="btn-sound-toggle-home" onclick="toggleSound()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold flex items-center gap-1">
           <span class="sound-icon">🔊</span> <span class="sound-label hidden sm:inline">SOUND ON</span>
         </button>
+        <button id="btn-art-toggle-home" onclick="toggleCardArt()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold flex items-center gap-1" title="カード画像が重たいときはクラシック表示（絵文字アート）に切り替え">
+          <span class="art-icon">🖼️</span> <span class="art-label hidden sm:inline">画像表示</span>
+        </button>
       </div>
     </header>
 
@@ -673,7 +676,34 @@
       </section>
     </main>
 
-    <!-- フッター操作ガイド -->
+    <!-- P2P対戦 -->
+  <section class="w-full max-w-5xl mx-auto bg-slate-900/80 border-2 border-emerald-500/50 rounded-2xl p-4 flex flex-col gap-3">
+    <div class="flex items-center justify-between">
+      <span class="font-cyber font-black text-emerald-300 text-sm">🌐 P2P対戦（オリカも使用可）</span>
+      <span id="p2p-status" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 border border-slate-600 text-slate-400 font-bold">未接続</span>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div class="flex flex-col gap-2 bg-slate-950/70 border border-slate-700 rounded-xl p-3">
+        <div class="text-xs font-black text-sky-200">① ホスト（先攻・対戦を作る）</div>
+        <button onclick="p2pHostCreate()" class="btn-duel py-2 rounded-xl text-xs font-bold text-white">接続コードを作成</button>
+        <textarea id="p2p-host-code" readonly placeholder="このコードを相手に送る" class="h-20 bg-slate-950 border border-slate-600 rounded-lg p-2 text-[10px] text-emerald-200"></textarea>
+        <button onclick="copyP2P('p2p-host-code')" class="py-1.5 rounded-lg bg-slate-700 text-[10px] font-bold text-white">コピー</button>
+        <textarea id="p2p-host-answer" placeholder="相手の応答コードを貼り付け" class="h-16 bg-slate-950 border border-slate-600 rounded-lg p-2 text-[10px] text-white"></textarea>
+        <button onclick="p2pHostAccept()" class="py-1.5 rounded-xl bg-emerald-700 text-[11px] font-black text-white">応答コードで接続</button>
+      </div>
+      <div class="flex flex-col gap-2 bg-slate-950/70 border border-slate-700 rounded-xl p-3">
+        <div class="text-xs font-black text-fuchsia-200">② ゲスト（後攻・対戦に参加）</div>
+        <input id="p2p-guest-name" maxlength="12" placeholder="あなたの表示名" class="bg-slate-950 border border-slate-600 rounded-lg px-2 py-1.5 text-xs text-white" />
+        <textarea id="p2p-guest-offer" placeholder="ホストの接続コードを貼り付け" class="h-20 bg-slate-950 border border-slate-600 rounded-lg p-2 text-[10px] text-white"></textarea>
+        <button onclick="p2pGuestJoin()" class="btn-duel py-2 rounded-xl text-xs font-bold text-white">接続して応答コード生成</button>
+        <textarea id="p2p-guest-answer" readonly placeholder="この応答コードをホストに送る" class="h-20 bg-slate-950 border border-slate-600 rounded-lg p-2 text-[10px] text-fuchsia-200"></textarea>
+        <button onclick="copyP2P('p2p-guest-answer')" class="py-1.5 rounded-lg bg-slate-700 text-[10px] font-bold text-white">コピー</button>
+      </div>
+    </div>
+    <div class="text-[9px] text-slate-500">※両者とも同じ「デュエプレ.html」をブラウザで開き、接続コードをチャットなどで手動交換してください（サーバー不要のP2P直接続）。互いのオリカも自動で同期されます。</div>
+  </section>
+
+  <!-- フッター操作ガイド -->
     <footer class="w-full max-w-5xl mx-auto text-center text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2 bg-slate-950/60 rounded-xl px-4 py-2 border border-slate-800">
       <span>操作ヒント：手札を左下マナ円へドラッグでチャージ／場へドラッグで召喚・詠唱（タップも可） ｜ クリーチャーを引っ張ってアタック！</span>
       <button onclick="openResetModal()" class="text-rose-400/80 hover:text-rose-300 underline">セーブデータ初期化</button>
@@ -911,6 +941,9 @@
         <button onclick="toggleSound()" class="px-2 py-1 rounded-lg bg-slate-800/80 border border-slate-600 text-xs">
           <span class="sound-icon">🔊</span>
         </button>
+        <button onclick="toggleCardArt()" class="px-2 py-1 rounded-lg bg-slate-800/80 border border-slate-600 text-xs" title="カード画像が重たいときはクラシック表示へ">
+          <span class="art-icon">🖼️</span>
+        </button>
         <div id="enemy-mana-orb" onclick="openZoneModal('enemy', 'mana')" class="mana-orb w-12 h-12 sm:w-14 sm:h-14 border-rose-400" title="相手マナゾーン">
           <div class="font-cyber font-black text-[11px] sm:text-xs text-white leading-none">
             <span id="enemy-mana-avail">0</span>/<span id="enemy-mana-max">0</span>
@@ -1117,6 +1150,12 @@
 
   <!-- トースト通知 -->
   <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[200] flex flex-col items-center gap-2 pointer-events-none"></div>
+
+  <!-- 起動時ローディング表示（カード画像プリロード中） -->
+  <div id="loading-overlay" class="fixed inset-0 z-[300] bg-slate-950 flex flex-col items-center justify-center gap-2">
+    <div id="loading-text" class="font-cyber font-black text-lg sm:text-xl text-sky-300 tracking-wider">読み込み中</div>
+    <div class="text-[10px] text-slate-500 font-cyber">DUEL MASTERS PLAYS - HTML EDITION</div>
+  </div>
 
   <script>
     /* =========================================================================
@@ -1462,7 +1501,7 @@
       ["W14","アクア・ランタン","water","creature",3,2000,"C","","draw_1","crystal","■出た時、カードを1枚引く。"],
       ["W15","知識の潮流","water","spell",3,0,"C","st","bounce_one","wave","■相手のクリーチャー1体を手札に戻す。"],
       ["W16","幻影の水鏡","water","spell",6,0,"R","st","bounce_one","crystal","■相手のクリーチャー1体を手札に戻す。"],
-      ["W17","深海への誘い","water","spell",4,0,"R","","draw_1","wave","■カードを1枚引く。"],
+      ["W17","深海への誘い","water","spell",4,0,"R","","draw_3_discard_1","wave","■カードを3枚引き、その後、手札を1枚捨てる。"],
       ["W18","蒼天の再起動","water","spell",6,0,"U","st","draw_2","spark","■カードを2枚引く。"],
       ["W19","進化海神タイダル","water","creature",6,7000,"SR","evolution|wBreaker",null,"seadragon",""],
       ["W20","蒼波の巨鯨バルーン","water","creature",7,7500,"R","wBreaker",null,"surfer","■W・ブレイカー。"],
@@ -1492,8 +1531,8 @@
       ["F13","轟炎龍グレン・バスター","fire","creature",7,7000,"R","wBreaker",null,"dragon","■W・ブレイカー。"],
       ["F14","赤砂の斥候ラッシュ","fire","creature",4,3000,"C","speedAttacker",null,"claw","■スピードアタッカー。"],
       ["F15","火花の一撃","fire","spell",2,0,"C","","destroy_2000","hammer","■パワー2000以下の相手クリーチャー1体を破壊する。"],
-      ["F16","灼熱の旋風","fire","spell",5,0,"R","st","destroy_4000","tornado","■パワー4000以下の相手クリーチャー1体を破壊する。"],
-      ["F17","紅蓮の狙撃","fire","spell",5,0,"U","","destroy_2000","hammer","■パワー2000以下の相手クリーチャー1体を破壊する。"],
+      ["F16","灼熱の旋風","fire","spell",5,0,"R","st","destroy_2000_all","tornado","■パワー2000以下の相手クリーチャーをすべて破壊する。"],
+      ["F17","紅蓮の狙撃","fire","spell",5,0,"U","","destroy_2000_draw_1","hammer","■パワー2000以下の相手クリーチャー1体を破壊し、カードを1枚引く。"],
       ["F18","爆裂の号令","fire","spell",6,0,"U","st","destroy_4000","flameknight","■パワー4000以下の相手クリーチャー1体を破壊する。"],
       ["F19","進化竜王メテオ・ブレイザー","fire","creature",6,7000,"SR","evolution|wBreaker",null,"dragon",""],
       ["F20","火走りの騎兵レッド","fire","creature",5,4000,"C","speedAttacker",null,"flameknight","■スピードアタッカー。"],
@@ -1841,9 +1880,42 @@
     // カード画像（duel_(カードid).png）：読み込めなければ従来のアートのまま
     const cardImageLoadState = {}; // id -> 'ok' | 'ng'
     function getCardImageHtml(card) {
+      // クラシック表示設定時は画像を使わない（絵文字アートのまま）
+      if (typeof userData !== 'undefined' && userData && userData.cardArt === 'classic') return '';
       const id = String(card.id || '');
       if (!id || cardImageLoadState[id] === 'ng') return '';
       return `<img class="absolute inset-0 w-full h-full object-cover" style="z-index:5;pointer-events:none" src="duel_${encodeURIComponent(id)}.png" alt="" onload="cardImageLoadState['${id}']='ok'" onerror="cardImageLoadState['${id}']='ng';this.remove()">`;
+    }
+
+    // 起動時に duel_(カードid).png を全カード分プリロードし、完了まで「読み込み中」を表示する
+    function startCardImagePreload() {
+      const textEl = document.getElementById('loading-text');
+      const dots = ['', '.', '..', '...'];
+      let dotIdx = 0;
+      const anim = setInterval(() => {
+        dotIdx = (dotIdx + 1) % dots.length;
+        if (textEl && !textEl.dataset.done) textEl.textContent = `読み込み中${dots[dotIdx]}`;
+      }, 350);
+      const finish = () => {
+        if (textEl) textEl.dataset.done = '1';
+        clearInterval(anim);
+        clearTimeout(safety);
+        const ov = document.getElementById('loading-overlay');
+        if (ov) ov.remove();
+      };
+      const safety = setTimeout(finish, 8000); // 画像が応答しなくても8秒で必ず終了
+      const ids = [...new Set([...ALL_CARD_IDS, ...(userData.oricas || []).map(c => c.id)])];
+      if (userData && userData.cardArt === 'classic') ids.length = 0; // クラシック表示は画像プリロードをしない
+      let pending = ids.length;
+      if (!pending) { finish(); return; }
+      ids.forEach(id => {
+        const img = new Image();
+        let settled = false;
+        const done = () => { if (!settled) { settled = true; pending--; if (pending <= 0) finish(); } };
+        img.onload = () => { cardImageLoadState[id] = 'ok'; done(); };
+        img.onerror = () => { cardImageLoadState[id] = 'ng'; done(); };
+        img.src = `duel_${encodeURIComponent(id)}.png`;
+      });
     }
 
     function getCardSvgArt(card) {
@@ -1914,6 +1986,7 @@
     let userData = {
       gold: 3000, // 最初からパックをたくさん引いて遊べる！
       dmPoints: 0, // カードの分解・生成に使うDMポイント
+      cardArt: 'image', // 'image': duel_(id).png画像 / 'classic': 絵文字アート
       collection: {},
       deck: [...STARTER_DECK]
     };
@@ -1972,6 +2045,7 @@
           if (parsed && parsed.collection && Array.isArray(parsed.deck)) {
             userData = parsed;
             if (!Number.isFinite(userData.dmPoints)) userData.dmPoints = 0;
+            if (userData.cardArt !== 'classic') userData.cardArt = 'image';
             registerOricas();
             // 古いセーブデータも含め、DP殿堂カードは1枚を超えないよう補正する。
             const loadedCounts = {};
@@ -1991,6 +2065,7 @@
       userData = {
         gold: 3000,
         dmPoints: 0,
+        cardArt: 'image',
         collection: initDefaultCollection(),
         deck: [...STARTER_DECK]
       };
@@ -2776,6 +2851,7 @@
       const statusEl = document.getElementById('home-deck-status');
       const deckDm = document.getElementById('deck-dm-points');
       if (deckDm) deckDm.textContent = `DMポイント: ${userData.dmPoints || 0}P`;
+      updateCardArtButtons(); // 保存済みの表示設定をボタンに反映
       if (statusEl) {
         const len = userData.deck.length;
         if (len === 40) {
@@ -2786,6 +2862,23 @@
           statusEl.className = 'text-xs px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold';
         }
       }
+    }
+
+    // カード表示切替（画像 ↔ クラシック絵文字アート）
+    function toggleCardArt() {
+      SoundFX.click();
+      userData.cardArt = userData.cardArt === 'classic' ? 'image' : 'classic';
+      saveUserData();
+      updateCardArtButtons();
+      showToast(userData.cardArt === 'classic' ? '🎴 クラシック表示（絵文字アート）に切り替えました' : '🖼️ カード画像表示に切り替えました', 'info');
+      if (G) renderBattle();
+      if (!document.getElementById('screen-deck').classList.contains('hidden')) renderDeckBuilder();
+    }
+
+    function updateCardArtButtons() {
+      const classic = userData.cardArt === 'classic';
+      document.querySelectorAll('.art-icon').forEach(el => { el.textContent = classic ? '🎴' : '🖼️'; });
+      document.querySelectorAll('.art-label').forEach(el => { el.textContent = classic ? 'クラシック' : '画像表示'; });
     }
 
     function toggleSound() {
@@ -3747,6 +3840,12 @@
       return !!st && !st.manaChargedThisTurn && !st.playedThisTurn && !st.attackedThisTurn;
     }
 
+    // P2P: ゲストの操作をホストへ中継するRPC
+    function p2pGuestRpc(fn, payload) {
+      if (P2P.isGuest()) { P2P.send(Object.assign({ t:'rpc', fn }, payload)); return true; }
+      return false;
+    }
+
     // 文明条件を満たすマナを優先し、残りを通常コストとしてタップする。
     function payManaCost(side, card) {
       let need = getEffectiveCardCost(side, card);
@@ -3773,6 +3872,321 @@
       }
       ['player', 'enemy'].forEach(s => G[s].battle.forEach(c => { if (c.tempPowerDown) delete c.tempPowerDown; }));
     }
+
+    /* =========================================================================
+       15.5 P2P対戦（WebRTC DataChannel・接続コード手動交換・ホスト権威方式）
+    ========================================================================= */
+    const P2P = {
+      pc: null, ch: null, role: null, connected: false, hostName: 'ホスト',
+      pendingAsk: null, _psTimer: null, _toast: null, _endGame: null, _renderBattle: null,
+      BACK: { id:'__back', name:'？？？', civ:'dark', civs:['dark'], type:'spell', cost:99, power:0, rarity:'C', icon:'ghost', tribes:[], desc:'', pack:'P2P' },
+      isGuest() { return this.role === 'guest' && this.connected; },
+      isRemote(side) { return this.role === 'host' && this.connected && side === 'enemy'; },
+      send(o) { if (this.ch && this.ch.readyState === 'open') { try { this.ch.send(JSON.stringify(o)); } catch (e) {} } },
+
+      remoteChoose(kind, title, options, prompt) {
+        return new Promise(resolve => {
+          this.pendingAsk = { resolve };
+          this.send({ t:'ask', kind, title, prompt: prompt || '', options });
+        });
+      },
+      remoteST(card) { return this.remoteChoose('st', '⚡ S・トリガー発動チャンス！', [{ v:true, label:'⚡ タダで発動する！' }, { v:false, label:'手札に加える' }], card.desc); },
+      remoteBlock(attacker, blockers) {
+        return this.remoteChoose('block', '🛡️ ブロックしますか？',
+          [{ v:null, label:'ブロックしない' }, ...blockers.map(b => ({ v:b.uid, label:`🛡️ ${b.card.name}` }))],
+          `相手の「${attacker.card.name}」が攻撃してきました！`);
+      },
+      findInst(uid) {
+        if (!G) return null;
+        for (const s of ['player', 'enemy']) for (const z of ['hand', 'shields', 'battle', 'mana', 'grave']) {
+          const f = G[s][z].find(i => i.uid === uid);
+          if (f) return f;
+        }
+        return null;
+      },
+
+      pushState(force) {
+        if (this.role !== 'host' || !this.connected) return;
+        if (!force) {
+          if (this._psTimer) return;
+          this._psTimer = setTimeout(() => { this._psTimer = null; this.pushState(true); }, 250);
+          return;
+        }
+        if (!G) return;
+        this.send({ t:'state', G: p2pSerialize() });
+      },
+
+      onMsg(m) {
+        if (this.role === 'host') {
+          if (m.t === 'hello') startP2PBattleHost(m);
+          else if (m.t === 'ans' && this.pendingAsk) { const r = this.pendingAsk.resolve; this.pendingAsk = null; r(m.v); }
+        } else if (this.role === 'guest') {
+          if (m.t === 'init') {
+            (m.oricas || []).forEach(c => { if (c && c.id && !CARDS_DB[c.id]) CARDS_DB[c.id] = c; });
+            this.hostName = m.hostName || 'ホスト';
+            p2pStatus('対戦開始...');
+            openScreen('battle');
+          }
+          else if (m.t === 'state') p2pGuestApply(m);
+          else if (m.t === 'ask') this.showAsk(m);
+          else if (m.t === 'toast') { if (this._toast) this._toast(m.msg, m.type); }
+          else if (m.t === 'result') p2pShowResult(m);
+        }
+      },
+
+      showAsk(m) {
+        if (this._toast) this._toast('相手があなたの選択を待っています', 'info');
+        openGenericModal(m.title, '', [], false);
+        const body = document.getElementById('modal-body');
+        body.innerHTML = '';
+        if (m.prompt) {
+          const p = document.createElement('p');
+          p.className = 'text-xs text-slate-300 text-center mb-2 whitespace-pre-line';
+          p.textContent = m.prompt;
+          body.appendChild(p);
+        }
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap justify-center gap-2';
+        (m.options || []).forEach(op => {
+          const inst = op.uid ? this.findInst(op.uid) : null;
+          const choose = () => { SoundFX.click(); closeGenericModal(); this.send({ t:'ans', v: op.v }); };
+          if (inst && inst.card && inst.card.id !== '__back') {
+            const el = createCardElement(inst.card, 'field');
+            el.style.cursor = 'pointer';
+            el.title = op.label || '';
+            el.onclick = choose;
+            row.appendChild(el);
+          } else {
+            const b = document.createElement('button');
+            b.className = 'btn-duel px-3 py-2 rounded-xl text-xs font-bold text-white';
+            b.textContent = op.label;
+            b.onclick = choose;
+            row.appendChild(b);
+          }
+        });
+        body.appendChild(row);
+      }
+    };
+
+    function p2pStatus(txt) {
+      const el = document.getElementById('p2p-status');
+      if (el) { el.textContent = txt; }
+    }
+
+    function copyP2P(id) {
+      const ta = document.getElementById(id);
+      if (!ta || !ta.value) return;
+      (navigator.clipboard ? navigator.clipboard.writeText(ta.value) : Promise.reject())
+        .then(() => showToast('コピーしました', 'success'))
+        .catch(() => { ta.select(); try { document.execCommand('copy'); showToast('コピーしました', 'success'); } catch (e) {} });
+    }
+
+    function p2pIceDone(pc) {
+      return new Promise(res => {
+        if (pc.iceGatheringState === 'complete') return res();
+        const t = setTimeout(res, 3500);
+        pc.addEventListener('icegatheringstatechange', () => {
+          if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); }
+        });
+      });
+    }
+
+    function p2pSetup(role) {
+      if (P2P.pc) { try { P2P.pc.close(); } catch (e) {} }
+      P2P.role = role;
+      P2P.connected = false;
+      P2P.pendingAsk = null;
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      P2P.pc = pc;
+      pc.onconnectionstatechange = () => {
+        if (['failed', 'disconnected', 'closed'].includes(pc.connectionState)) p2pOnDisconnect();
+      };
+    }
+
+    function p2pWireChannel(ch) {
+      P2P.ch = ch;
+      ch.onopen = () => {
+        P2P.connected = true;
+        p2pStatus('接続完了');
+        if (P2P.role === 'guest') {
+          P2P.send({ t:'hello', name: (document.getElementById('p2p-guest-name').value || 'ゲスト').slice(0, 12), deck: userData.deck, oricas: userData.oricas || [] });
+          p2pStatus('対戦開始待ち');
+        } else {
+          p2pStatus('相手の準備待ち');
+        }
+      };
+      ch.onmessage = e => { try { const m = JSON.parse(e.data); if (m.t === 'rpc') p2pExecRpc(m); else P2P.onMsg(m); } catch (err) {} };
+      ch.onclose = () => p2pOnDisconnect();
+    }
+
+    function p2pOnDisconnect() {
+      if (!P2P.connected) return;
+      P2P.connected = false;
+      p2pStatus('切断');
+      if (P2P.role === 'host' && G && !G.over) endGame(true, '対戦相手が切断しました');
+      else if (P2P.role === 'guest') { if (P2P._toast) P2P._toast('ホストとの接続が切断されました', 'warn'); openScreen('home'); }
+    }
+
+    async function p2pHostCreate() {
+      if (userData.deck.length !== 40) { SoundFX.error(); showToast('デッキを40枚にしてからP2P対戦を開始してください', 'warn'); return; }
+      SoundFX.click();
+      p2pSetup('host');
+      p2pWireChannel(P2P.pc.createDataChannel('dm'));
+      const offer = await P2P.pc.createOffer();
+      await P2P.pc.setLocalDescription(offer);
+      await p2pIceDone(P2P.pc);
+      document.getElementById('p2p-host-code').value = btoa(unescape(encodeURIComponent(JSON.stringify(P2P.pc.localDescription))));
+      p2pStatus('応答コード待ち');
+    }
+
+    async function p2pHostAccept() {
+      const raw = document.getElementById('p2p-host-answer').value.trim();
+      if (!raw || !P2P.pc) { SoundFX.error(); showToast('先に接続コードを作成してください', 'warn'); return; }
+      try {
+        const ans = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        await P2P.pc.setRemoteDescription(ans);
+        p2pStatus('接続中...');
+      } catch (e) { SoundFX.error(); showToast('応答コードが正しくありません', 'warn'); }
+    }
+
+    async function p2pGuestJoin() {
+      if (userData.deck.length !== 40) { SoundFX.error(); showToast('デッキを40枚にしてから参加してください', 'warn'); return; }
+      const raw = document.getElementById('p2p-guest-offer').value.trim();
+      if (!raw) { SoundFX.error(); showToast('ホストの接続コードを貼り付けてください', 'warn'); return; }
+      SoundFX.click();
+      p2pSetup('guest');
+      P2P.pc.ondatachannel = e => p2pWireChannel(e.channel);
+      try {
+        const offer = JSON.parse(decodeURIComponent(escape(atob(raw))));
+        await P2P.pc.setRemoteDescription(offer);
+        const ans = await P2P.pc.createAnswer();
+        await P2P.pc.setLocalDescription(ans);
+        await p2pIceDone(P2P.pc);
+        document.getElementById('p2p-guest-answer').value = btoa(unescape(encodeURIComponent(JSON.stringify(P2P.pc.localDescription))));
+        p2pStatus('ホスト側で接続してください');
+      } catch (e) { SoundFX.error(); showToast('接続コードが正しくありません', 'warn'); }
+    }
+
+    function startP2PBattleHost(info) {
+      (info.oricas || []).forEach(c => { if (c && c.id && !CARDS_DB[c.id]) CARDS_DB[c.id] = c; });
+      const deck = (info.deck || []).filter(id => !!CARDS_DB[id]);
+      if (deck.length !== 40) { P2P.send({ t:'result', won:true, reason:'相手のデッキが不正です', reward:0 }); return; }
+      SoundFX.init(); SoundFX.turnStart(); openScreen('battle');
+      const blank = d => ({ deck:d, hand:[], shields:[], battle:[], mana:[], grave:[], manaChargedThisTurn:false, playedThisTurn:false, attackedThisTurn:false });
+      G = {
+        turn:1, active:'player', over:false, extraTurnPending:null, extraTurnForfeit:null,
+        difficulty:'p2p', reward:20, enemyName: info.name || '対戦相手',
+        player: blank(shuffle(userData.deck).map(createInstance)),
+        enemy: blank(shuffle(deck).map(createInstance))
+      };
+      battleLogEntries = [];
+      for (let i = 0; i < 5; i++) { G.player.shields.push(G.player.deck.pop()); G.enemy.shields.push(G.enemy.deck.pop()); }
+      for (let i = 0; i < 5; i++) { G.player.hand.push(G.player.deck.pop()); G.enemy.hand.push(G.enemy.deck.pop()); }
+      document.getElementById('enemy-name').textContent = G.enemyName;
+      resetBusy(); targetSelectResolve = null; dragState = null; cancelHandDrag(); hideBattleCardInfo();
+      P2P.send({ t:'init', oricas: userData.oricas || [], hostName: 'ホスト' });
+      p2pStatus('対戦中');
+      renderBattle();
+      beginTurn('player');
+    }
+
+    function p2pSerialize() {
+      const side = st => ({
+        deckN: st.deck.length,
+        hand: st.hand.map(i => ({ uid:i.uid, cid:i.card.id, t:i.tapped?1:0, s:i.summoningSick?1:0, tp:i.tempPowerDown||0, u:(i.underCards||[]).map(c=>c.id) })),
+        shields: st.shields.map(i => ({ uid:i.uid, cid:i.card.id, u:(i.underCards||[]).map(c=>c.id) })),
+        battle: st.battle.map(i => ({ uid:i.uid, cid:i.card.id, t:i.tapped?1:0, s:i.summoningSick?1:0, tp:i.tempPowerDown||0, u:(i.underCards||[]).map(c=>c.id) })),
+        mana: st.mana.map(i => ({ uid:i.uid, cid:i.card.id, t:i.tapped?1:0 })),
+        grave: st.grave.map(i => ({ uid:i.uid, cid:i.card.id })),
+        mc: st.manaChargedThisTurn, pt: st.playedThisTurn, at: st.attackedThisTurn
+      });
+      return { turn:G.turn, active:G.active, over:G.over, reward:G.reward, etp:G.extraTurnPending, etf:G.extraTurnForfeit, player:side(G.player), enemy:side(G.enemy) };
+    }
+
+    function p2pGuestApply(m) {
+      const raw = m.G;
+      const mk = (o, hidden) => {
+        if (hidden) return { uid:o.uid, cardId:'__back', card:P2P.BACK, tapped:false, summoningSick:false };
+        const card = CARDS_DB[o.cid] || P2P.BACK;
+        const inst = { uid:o.uid, cardId:o.cid, card, tapped:!!o.t, summoningSick:!!o.s };
+        if (o.tp) inst.tempPowerDown = o.tp;
+        if (o.u && o.u.length) inst.underCards = o.u.map(id => CARDS_DB[id]).filter(Boolean);
+        return inst;
+      };
+      const mkSide = (st, own) => ({
+        deck: Array.from({ length: st.deckN }, (_, i) => ({ uid:'dk_' + i, cardId:'__back', card:P2P.BACK, tapped:false, summoningSick:false })),
+        hand: st.hand.map(o => mk(o, !own)),
+        shields: st.shields.map(o => mk(o, !own)),
+        battle: st.battle.map(o => mk(o, false)),
+        mana: st.mana.map(o => mk(o, false)),
+        grave: st.grave.map(o => mk(o, false)),
+        manaChargedThisTurn: st.mc, playedThisTurn: st.pt, attackedThisTurn: st.at
+      });
+      G = {
+        turn: raw.turn, over: raw.over, reward: raw.reward, difficulty:'p2p',
+        enemyName: P2P.hostName || 'ホスト',
+        active: raw.active === 'player' ? 'enemy' : 'player',
+        extraTurnPending: raw.etp === 'player' ? 'enemy' : raw.etp === 'enemy' ? 'player' : null,
+        extraTurnForfeit: raw.etf === 'player' ? 'enemy' : raw.etf === 'enemy' ? 'player' : null,
+        player: mkSide(raw.enemy, true),
+        enemy: mkSide(raw.player, false)
+      };
+      document.getElementById('enemy-name').textContent = G.enemyName;
+      renderBattle();
+    }
+
+    async function p2pExecRpc(m) {
+      if (!G || G.over || P2P.role !== 'host') return;
+      try {
+        if (m.fn === 'play') await playCardFromHand('enemy', m.uid, !!m.free);
+        else if (m.fn === 'mana') await chargeManaFromHand('enemy', m.uid);
+        else if (m.fn === 'attack') await executeAttack('enemy', m.uid, m.target);
+        else if (m.fn === 'endTurn') {
+          if (G.active === 'enemy' && !targetSelectResolve && !isBusy) {
+            const nx = advanceAfterTurnEnd('enemy');
+            if (nx) await beginTurn(nx);
+          }
+        }
+      } catch (e) { console.error('p2p rpc error:', e); }
+    }
+
+    function p2pShowResult(m) {
+      if (!G) return;
+      G.over = true;
+      targetSelectResolve = null;
+      resetBusy();
+      closeCenterCardModal();
+      if (m.won) {
+        SoundFX.victory();
+        userData.gold += m.reward || 0;
+        saveUserData();
+        spawnShardsAtPoint(window.innerWidth / 2, window.innerHeight / 2, '#facc15', 28);
+      } else { SoundFX.shieldBreak(); }
+      openGenericModal(
+        m.won ? '🏆 VICTORY!!' : '💀 LOSE...',
+        `<div class="flex flex-col items-center gap-2 text-center py-2"><div class="text-4xl">${m.won ? '🏆' : '💀'}</div><p class="text-xs font-bold text-slate-200">${m.reason || ''}</p>${m.won ? `<div class="text-xs font-black text-amber-300">勝利報酬：+${m.reward || 0} G！</div>` : ''}</div>`,
+        [{ label: 'ホームへ', cls: 'px-4 py-2 rounded-xl bg-slate-700 text-xs font-bold text-white', onClick: () => { closeGenericModal(); openScreen('home'); } }]
+      );
+    }
+
+    // ホスト側：状態変更をゲストへ自動中継（renderBattle は全処理から呼ばれる）
+    P2P._renderBattle = renderBattle;
+    renderBattle = function (...a) {
+      P2P._renderBattle(...a);
+      P2P.pushState();
+    };
+    // ホスト側：トーストをゲストへも中継
+    P2P._toast = showToast;
+    showToast = function (msg, type) {
+      P2P._toast(msg, type);
+      if (P2P.role === 'host' && P2P.connected) P2P.send({ t:'toast', msg, type });
+    };
+    // ホスト側：勝敗をゲストへ通知
+    P2P._endGame = endGame;
+    endGame = function (won, reason) {
+      P2P._endGame(won, reason);
+      if (P2P.role === 'host' && P2P.connected) P2P.send({ t:'result', won: !won, reason, reward: G ? G.reward : 20 });
+    };
 
     async function beginTurn(side) {
       if (!G || G.over) return;
@@ -4523,6 +4937,7 @@
 
     // マナチャージ実行
     async function chargeManaFromHand(side, uid) {
+      if (side === 'player' && p2pGuestRpc('mana', { uid })) { SoundFX.click(); return; }
       if (!G || G.over) return;
       const st = G[side];
       if (st.manaChargedThisTurn) {
@@ -4557,6 +4972,7 @@
 
     // カード使用（手札からコスト支払い or S・トリガー無料発動）
     async function playCardFromHand(side, uid, isFreeTrigger = false, triggerInst = null) {
+      if (side === 'player' && !isFreeTrigger && p2pGuestRpc('play', { uid })) { SoundFX.click(); return; }
       if (!G || G.over) return;
       lockBusy();
       try {
@@ -5337,6 +5753,25 @@
           if (target) await destroyCreature(opp, target.uid);
           break;
         }
+        case 'destroy_2000_draw_1': {
+          const target = await selectTargetCreature(side, G[opp].battle.filter(c => getBattlePower(opp, c) <= 2000), '破壊する相手クリーチャー（2000以下）を選択');
+          if (target) await destroyCreature(opp, target.uid);
+          if (!G.over) await drawCards(side, 1, { fromAbility: true });
+          break;
+        }
+        case 'destroy_2000_all': {
+          const victims = G[opp].battle.filter(c => getBattlePower(opp, c) <= 2000);
+          for (const v of victims) {
+            if (G.over) break;
+            if (G[opp].battle.some(c => c.uid === v.uid)) await destroyCreature(opp, v.uid);
+          }
+          break;
+        }
+        case 'draw_3_discard_1': {
+          await drawCards(side, 3, { fromAbility: true });
+          if (!G.over && G[side].hand.length) await chooseHandCardToDiscard(side, side, '捨てる手札を1枚選択');
+          break;
+        }
         case 'destroy_4000': {
           const target = await selectTargetCreature(side, G[opp].battle.filter(c => getBattlePower(opp, c) <= 4000), '破壊する相手クリーチャー（4000以下）を選択');
           if (target) await destroyCreature(opp, target.uid);
@@ -5364,6 +5799,10 @@
     let dragState = null;
 
     function canCreatureAttack(inst) {
+      if (!inst || !inst.card || inst.card.type !== 'creature' || inst.tapped || inst.summoningSick) return false;
+      if (P2P.isGuest()) return G.active === 'player' && !isBusy && !targetSelectResolve;
+      return G.active === 'player' && !isBusy && !targetSelectResolve;
+    }
       return !inst.tapped && !inst.summoningSick;
     }
 
@@ -5624,6 +6063,7 @@
             else if (['mana_boost_1', 'discard_1', 'draw_2_discard_1'].includes(card.onPlay)) triggered = true;
             else if (['destroy_one', 'bounce_one', 'mana_send_one', 'tap_all', 'burn_opponent_shield', 'soul_memory_shield'].includes(card.onPlay)) triggered = oppCreatures.length > 0 || card.onPlay === 'burn_opponent_shield';
             else if (card.onPlay === 'destroy_4000') triggered = oppCreatures.some(c => getBattlePower(defenderSide, c) <= 4000);
+            else if (['destroy_2000', 'destroy_2000_draw_1', 'destroy_2000_all'].includes(card.onPlay)) triggered = oppCreatures.some(c => getBattlePower(defenderSide, c) <= 2000);
           }
         }
 
@@ -5654,6 +6094,7 @@
 
     // アタック実行本体（ブロッカー判定 → バトル or シールドブレイク or ダイレクトアタック）
     async function executeAttack(attackerSide, attackerUid, target) {
+      if (attackerSide === 'player' && p2pGuestRpc('attack', { uid: attackerUid, target })) { SoundFX.click(); return; }
       if (!G || G.over) return;
       lockBusy();
       try {
@@ -5797,6 +6238,7 @@
         showToast('処理中です。少し待ってからお試しください', 'warn');
         return;
       }
+      if (p2pGuestRpc('endTurn', {})) { SoundFX.click(); closeCenterCardModal(); return; }
       SoundFX.click();
       closeCenterCardModal();
       await runTurnEndTriggers('player'); // ターン終了時トリガー＆パワー低下解除
@@ -5871,7 +6313,7 @@
               if (inst.card.type === 'spell') {
                 if (['destroy_one','bounce_one','mana_send_one','tap_all'].includes(inst.card.onPlay) && G.player.battle.length === 0) return false;
                 if (['destroy_untapped','tap_one'].includes(inst.card.onPlay) && G.player.battle.filter(c => !c.tapped).length === 0) return false;
-                if (inst.card.onPlay === 'destroy_2000' && G.player.battle.filter(c => getBattlePower('player', c) <= 2000).length === 0) return false;
+                if (['destroy_2000', 'destroy_2000_draw_1', 'destroy_2000_all'].includes(inst.card.onPlay) && G.player.battle.filter(c => getBattlePower('player', c) <= 2000).length === 0) return false;
                 if (inst.card.onPlay === 'destroy_4000' && G.player.battle.filter(c => getBattlePower('player', c) <= 4000).length === 0) return false;
               }
               return true;
@@ -6306,6 +6748,7 @@
     ========================================================================= */
     window.onload = function () {
       loadUserData();
+      startCardImagePreload(); // duel_(カードid).png を一括プリロード（完了まで「読み込み中」表示）
       initDeckSearchControls();
       updateHomeHeader();
       selectDifficulty('easy');
