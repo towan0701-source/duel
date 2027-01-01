@@ -6,6 +6,7 @@
   <title>DUEL MASTERS PLAYS - HTML EDITION</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=M+PLUS+1p:wght@500;700;900&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     /* =========================================
        基本スタイル・カラー変数・フォント設定
@@ -615,6 +616,9 @@
 
         <button onclick="startBattle()" class="btn-duel w-full py-3.5 rounded-xl font-cyber font-black text-base sm:text-lg tracking-widest text-white flex items-center justify-center gap-2">
           <span>⚔️</span> DUEL START!
+        </button>
+        <button onclick="openOnlineModal()" class="w-full mt-2.5 py-3 rounded-xl font-bold text-sm sm:text-base text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:brightness-110 border border-indigo-300/60 shadow-lg transition flex items-center justify-center gap-2">
+          <span>🌐</span> オンライン対戦（Discordログイン）
         </button>
       </section>
 
@@ -2265,6 +2269,9 @@
     ========================================================================= */
     function openScreen(name) {
       SoundFX.click();
+      if (name !== 'battle' && Net.inMatch) {
+        Net.leaveMatch();
+      }
       ['home', 'pack', 'deck', 'battle'].forEach(s => {
         document.getElementById(`screen-${s}`).classList.toggle('hidden', s !== name);
       });
@@ -3645,6 +3652,11 @@
     }
 
     function startBattle() {
+      if (Net.inMatch && !Net.gameOverFlag && !Net.hostStarting) {
+        SoundFX.error();
+        showToast('オンライン対戦中です', 'warn');
+        return;
+      }
       const counts = {};
       const beforeCount = userData.deck.length;
       userData.deck = userData.deck.filter(id => {
@@ -3672,7 +3684,7 @@
 
       const preset = CPU_PRESETS[selectedDifficulty];
       const pDeck = shuffle(userData.deck).map(createInstance);
-      const eDeck = shuffle(preset.deck).map(createInstance);
+      const eDeck = shuffle((Net.myRole === 'host' && Array.isArray(Net.remoteDeck)) ? Net.remoteDeck : preset.deck).map(createInstance);
 
       G = {
         turn: 1,
@@ -3681,8 +3693,8 @@
         extraTurnPending: null,
         extraTurnForfeit: null,
         difficulty: selectedDifficulty,
-        reward: preset.reward,
-        enemyName: preset.name,
+        reward: Net.myRole === 'host' ? 0 : preset.reward,
+        enemyName: Net.myRole === 'host' ? (Net.remoteName || '対戦相手') : preset.name,
         player: {
           deck: pDeck,
           hand: [],
@@ -3707,6 +3719,10 @@
         }
       };
 
+      // 先攻/後攻をランダムに決定（オンライン時のみ。CPU戦は従来通りプレイヤー先攻）
+      G.firstMove = Net.inMatch ? (Math.random() < 0.5 ? 'player' : 'enemy') : 'player';
+      G.iAmFirst = (G.firstMove === 'player');
+
       // デュエマ初期セットアップ：シールド5枚＋初期手札5枚
       for (let i = 0; i < 5; i++) {
         G.player.shields.push(G.player.deck.pop());
@@ -3724,7 +3740,8 @@
       cancelHandDrag();
       hideBattleCardInfo();
       renderBattle();
-      beginTurn('player');
+      beginTurn(G.firstMove || 'player');
+      if (Net.inMatch) showToast(G.iAmFirst ? '🎲 あなたは先攻です！' : '🎲 あなたは後攻です', 'info');
     }
 
     // 使用可能マナ（アンタップマナ枚数）
@@ -3862,7 +3879,7 @@
         await showTurnBanner(side === 'player' ? 'YOUR TURN' : `${G.enemyName} TURN`, `TURN ${G.turn}`, side === 'player');
 
         // ドローフェイズ（先攻1ターン目はドロー無しが本家ルール）
-        if (!(G.turn === 1 && side === 'player')) {
+        if (!(G.turn === 1 && side === (G.firstMove || 'player'))) {
           await drawCards(side, 1);
         }
         if (G.over) return;
@@ -3875,7 +3892,7 @@
           }
         }
 
-        if (side === 'enemy') {
+        if (side === 'enemy' && !Net.inMatch) {
           shouldRunAI = true;
         } else {
           setHint('手札をマナ円へドラッグでチャージ／場へドラッグで召喚・詠唱！クリーチャーを引っ張ってアタック！');
@@ -4601,6 +4618,7 @@
       }
       const idx = st.hand.findIndex(c => c.uid === uid);
       if (idx === -1) return;
+      if (Net.isGuest()) { Net.send('act', { t: 'charge', uid }); return; }
 
       lockBusy();
       try {
@@ -4624,6 +4642,7 @@
     // カード使用（手札からコスト支払い or S・トリガー無料発動）
     async function playCardFromHand(side, uid, isFreeTrigger = false, triggerInst = null) {
       if (!G || G.over) return;
+      if (Net.isGuest()) { Net.send('act', { t: 'play', uid }); return; }
       lockBusy();
       try {
         const st = G[side];
@@ -4678,6 +4697,7 @@
           payManaCost(side, inst.card);
           st.hand.splice(idx, 1);
           st.playedThisTurn = true; // 召喚・詠唱後はこのターンのマナチャージを禁止
+          if (Net.isHost()) Net.send('anim', { k: 'play', name: inst.card.name, type: inst.card.type });
         }
 
         showBattleCardInfo(inst.card);
@@ -4805,18 +4825,32 @@
         const sorted = [...candidates].sort((a, b) => b.card.power - a.card.power);
         return Promise.resolve(sorted[0]);
       }
+      // オンライン時はCPU自動選択ではなく、選択をリモートプレイヤーに委ねる
+      if (side === 'enemy' && !Net.inMatch) {
+        const sorted = [...candidates].sort((a, b) => b.card.power - a.card.power);
+        return Promise.resolve(sorted[0]);
+      }
       return new Promise(resolve => {
         SoundFX.effect();
         setHint(promptText || '対象のクリーチャーを選んでください');
+        const netWait = (Net.isHost() && side === 'enemy') ? Net.beginSelection(candidates.map(c => c.uid), promptText || '') : null;
         targetSelectResolve = {
           ids: new Set(candidates.map(c => c.uid)),
           resolve: (chosen) => {
             targetSelectResolve = null;
             setHint('手札をマナ円へドラッグでチャージ／場へドラッグで召喚・詠唱！クリーチャーを引っ張ってアタック！');
             renderBattle();
+            if (netWait) Net.cancelSelection();
             resolve(chosen);
           }
         };
+        if (netWait) {
+          netWait.then(uid => {
+            if (!targetSelectResolve) return;
+            const inst = uid ? candidates.find(c => c.uid === uid) : null;
+            targetSelectResolve.resolve(inst);
+          });
+        }
         renderBattle();
       });
     }
@@ -5668,6 +5702,7 @@
       if (st.shields.length === 0 || breakCount <= 0) return;
 
       const count = Math.min(breakCount, st.shields.length);
+      if (Net.isHost()) Net.send('anim', { k: 'shield_break', n: count });
       const startIdx = Math.max(0, Math.min(targetIndex, st.shields.length - count));
       const zoneId = defenderSide === 'enemy' ? 'enemy-shield-zone' : 'player-shield-zone';
       const shieldEls = document.querySelectorAll(`#${zoneId} .shield-item`);
@@ -5700,6 +5735,8 @@
           if (defenderSide === 'player') {
             const evolutionReady = !card.evolution || getEvolutionCandidates('player', card).length > 0;
             triggered = evolutionReady ? await askPlayerUseST(card) : false;
+          } else if (Net.inMatch) {
+            triggered = await Net.askRemoteST(card);
           } else {
             // CPUは有効な対象がある時やアドバンテージが取れる時に発動
             const oppCreatures = G.player.battle;
@@ -5714,6 +5751,7 @@
         }
 
         if (triggered) {
+          if (Net.isHost()) Net.send('anim', { k: 'cutin', name: card.name });
           await playShieldTriggerCutin(defenderSide, card);
           await playCardFromHand(defenderSide, sh.uid, true, sh);
         } else {
@@ -5741,6 +5779,7 @@
     // アタック実行本体（ブロッカー判定 → バトル or シールドブレイク or ダイレクトアタック）
     async function executeAttack(attackerSide, attackerUid, target) {
       if (!G || G.over) return;
+      if (Net.isGuest()) { Net.send('act', { t: 'attack', uid: attackerUid, kind: target.type, target: target.uid || null, index: target.index || 0 }); return; }
       lockBusy();
       try {
         const defenderSide = attackerSide === 'player' ? 'enemy' : 'player';
@@ -5759,6 +5798,7 @@
         G[attackerSide].attackedThisTurn = true;
         // タップ＆攻撃宣言演出
         attacker.tapped = true;
+        if (Net.isHost()) Net.send('anim', { k: 'attack', name: attacker.card.name });
         SoundFX.attack();
         renderBattle();
         await showCenterShowcase(attacker.card, `⚔️ ATTACK! (${getBattlePower(attackerSide, attacker)})`, 520);
@@ -5775,6 +5815,8 @@
           if (blockers.length > 0) {
             if (defenderSide === 'player') {
               blocker = await askPlayerBlock(attacker, blockers);
+            } else if (Net.inMatch) {
+              blocker = await Net.askRemoteBlock(attacker, blockers);
             } else {
               // CPUブロック判断：勝てるならブロック、または盾0枚（ダイレクト）なら絶対ブロック、盾2以下ならブロック
               const winning = blockers.find(b => getBattlePower(defenderSide, b) >= getBattlePower(attackerSide, attacker));
@@ -5884,6 +5926,7 @@
         return;
       }
       SoundFX.click();
+      if (Net.isGuest()) { Net.send('act', { t: 'end_turn' }); return; }
       closeCenterCardModal();
       await runTurnEndTriggers('player'); // ターン終了時トリガー＆パワー低下解除
       const nextSide = advanceAfterTurnEnd('player');
@@ -5910,6 +5953,7 @@
     }
 
     async function runEnemyAI() {
+      if (Net.inMatch) return; // オンライン対戦中はCPU AIを絶対に動かさない
       if (!G || G.over) return;
       lockBusy();
       let handBackToPlayer = false;
@@ -6032,6 +6076,10 @@
     function endGame(playerWon, reason) {
       if (G.over) return;
       G.over = true;
+      if (Net.inMatch) {
+        Net.gameOverFlag = true;
+        if (Net.myRole === 'host') Net.send('game_over', { won: playerWon, reason });
+      }
       targetSelectResolve = null;
       resetBusy();
       cancelHandDrag();
@@ -6039,7 +6087,7 @@
       closeCenterCardModal();
       renderBattle();
 
-      if (playerWon) {
+      if (playerWon && !Net.inMatch) {
         SoundFX.victory();
         userData.gold += G.reward;
         saveUserData();
@@ -6054,12 +6102,12 @@
               <div class="font-cyber font-black text-xl text-amber-300 tracking-wider">YOU WIN!</div>
               <p class="text-xs text-slate-200 font-bold">${reason}</p>
               <div class="px-4 py-1.5 rounded-xl bg-amber-500/20 border border-amber-400/70 text-amber-200 text-xs font-bold">
-                勝利報酬：+${G.reward} G 獲得！
+                ${Net.inMatch ? '🎉 オンライン対戦で勝利！' : `勝利報酬：+${G.reward} G 獲得！`}
               </div>
             </div>
           `,
           [
-            { label: '再戦する', cls: 'btn-duel px-4 py-2 rounded-xl text-xs font-bold text-white', onClick: () => { closeGenericModal(); startBattle(); } },
+            { label: '再戦する', cls: 'btn-duel px-4 py-2 rounded-xl text-xs font-bold text-white', onClick: () => { closeGenericModal(); Net.inMatch ? Net.requestRematch() : startBattle(); } },
             { label: 'パックを引く', cls: 'btn-gold px-4 py-2 rounded-xl text-xs font-bold text-white', onClick: () => { closeGenericModal(); openScreen('pack'); } },
             { label: 'ホームへ', cls: 'px-4 py-2 rounded-xl bg-slate-700 text-xs font-bold text-white', onClick: () => { closeGenericModal(); openScreen('home'); } }
           ],
@@ -6067,10 +6115,12 @@
         );
       } else {
         SoundFX.defeat();
-        const pity = 10;
-        userData.gold += pity;
-        saveUserData();
-        trackMission('battle');
+        if (!Net.inMatch) {
+          const pity = 10;
+          userData.gold += pity;
+          saveUserData();
+          trackMission('battle');
+        }
         openGenericModal(
           '💀 DEFEAT...',
           `
@@ -6079,13 +6129,13 @@
               <div class="font-cyber font-black text-xl text-rose-400 tracking-wider">YOU LOSE</div>
               <p class="text-xs text-slate-200 font-bold">${reason}</p>
               <div class="px-4 py-1.5 rounded-xl bg-slate-800 border border-slate-600 text-slate-300 text-xs font-bold">
-                参加報酬：+${pity} G 獲得
+                ${Net.inMatch ? '次は勝とう！' : `参加報酬：+${pity} G 獲得`}
               </div>
               <p class="text-xs text-slate-300">デッキ編成でS・トリガーやブロッカーを増やしてみよう！</p>
             </div>
           `,
           [
-            { label: '再戦する', cls: 'btn-duel px-4 py-2 rounded-xl text-xs font-bold text-white', onClick: () => { closeGenericModal(); startBattle(); } },
+            { label: '再戦する', cls: 'btn-duel px-4 py-2 rounded-xl text-xs font-bold text-white', onClick: () => { closeGenericModal(); Net.inMatch ? Net.requestRematch() : startBattle(); } },
             { label: 'ホームへ', cls: 'px-4 py-2 rounded-xl bg-slate-700 text-xs font-bold text-white', onClick: () => { closeGenericModal(); openScreen('home'); } }
           ],
           false
@@ -6243,6 +6293,7 @@
 
     function renderBattle() {
       if (!G) return;
+      if (Net.isHost()) Net.pushState();
 
       // 数値類更新
       document.getElementById('enemy-hand-count').textContent = G.enemy.hand.length;
@@ -6267,7 +6318,7 @@
         chargeBadge.className = 'mt-1 text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-slate-400';
       }
 
-      document.getElementById('turn-indicator').textContent = G.active === 'player' ? `YOUR TURN (${G.turn})` : `CPU TURN (${G.turn})`;
+      document.getElementById('turn-indicator').textContent = G.active === 'player' ? `YOUR TURN (${G.turn})・${G.iAmFirst ? '先攻' : '後攻'}` : `${G.enemyName} TURN (${G.turn})・${G.iAmFirst ? '後攻' : '先攻'}`;
       document.getElementById('phase-indicator').textContent = targetSelectResolve ? '対象を選択中...' : (G.active === 'player' ? ((G.player.attackedThisTurn || G.player.playedThisTurn) ? '攻撃・召喚後：チャージ不可' : 'メイン＆アタック') : '相手思考中');
 
       const endBtn = document.getElementById('btn-end-turn');
@@ -6308,6 +6359,10 @@
         div.className = `shield-item ${isEnemy ? 'enemy-shield' : ''}`;
         div.dataset.shieldIdx = idx;
         div.innerHTML = `<span class="text-xs sm:text-sm drop-shadow">🛡️</span>`;
+        if (Net.isGuest() && isEnemy && shields[idx] && shields[idx].uid) {
+          div.dataset.cid = shields[idx].uid;
+          div.title = `${(shields[idx].card && shields[idx].card.name) || ''}（クリーチャー）`;
+        }
         zone.appendChild(div);
       });
     }
@@ -6321,7 +6376,8 @@
       }
       list.forEach(inst => {
         const isAttackable = side === 'player' && G.active === 'player' && !isBusy && !targetSelectResolve && canCreatureAttack(inst);
-        const isTargetable = targetSelectResolve && targetSelectResolve.ids.has(inst.uid);
+        const selCtx = targetSelectResolve || Net.guestSel;
+        const isTargetable = !!selCtx && selCtx.ids.has(inst.uid);
 
         let extra = '';
         if (inst.tapped) extra += ' card-tapped';
@@ -6347,7 +6403,7 @@
           cardEl.onclick = () => {
             SoundFX.click();
             showBattleCardInfo(inst.card);
-            targetSelectResolve.resolve(inst);
+            selCtx.resolve(inst);
           };
         } else if (side === 'player') {
           // 引っ張ってアタック（Pointer Eventsでマウス＆タッチ両対応）
@@ -6388,10 +6444,619 @@
     }
 
     /* =========================================================================
+       15.5 オンライン対戦（Supabase Auth: Discord + Realtime Broadcast / ホスト権威方式）
+    ========================================================================= */
+    // ↓↓ あなたのSupabaseプロジェクトの URL と anon key を貼り付けてください ↓↓
+    const SUPABASE_CONFIG = {
+      url: 'https://eblwxigkxvxhrykmcboh.supabase.co',
+      anonKey: 'sb_publishable_owmHoxtaRZaeHkf5UsWeuQ_7oSdCaUK'
+    };
+
+    const Net = {
+      sb: null,
+      user: null,
+      name: null,
+      lobbyCh: null,
+      matchCh: null,
+      inMatch: false,
+      myRole: null,          // 'host' | 'guest'
+      remoteName: null,
+      remoteDeck: null,
+      remoteUserId: null,
+      matchId: null,
+      gameOverFlag: false,
+      hostStarting: false,
+      stateTimer: null,
+      pendingState: null,
+      guestSel: null,        // ゲスト側の対象選択要求
+      lobbyRows: [],         // ロビーのプレイヤー一覧（dm_playersテーブルから取得）
+      lastEventId: 0,        // dm_eventsポーリング用の読み取り済みID
+      _pollTimer: null, _pollBusy: false,
+      seenInvites: {},       // ポーリングで検知済みの招待（再表示防止）
+      selWaiters: {},        // ホスト側: 選択ID → resolve
+      selSeq: 0,
+      blockWaiter: null,
+      stWaiter: null,
+
+      isConfigured() {
+        return SUPABASE_CONFIG.url.indexOf('YOUR-PROJECT-REF') === -1 && SUPABASE_CONFIG.anonKey.indexOf('YOUR_SUPABASE_ANON_KEY') === -1;
+      },
+      isHost() { return this.inMatch && this.myRole === 'host'; },
+      dbErr(ctx, error) {
+        if (!error) return false;
+        console.error(`[Net] ${ctx} error:`, error);
+        const msg = (error && (error.message || error.details)) || 'Unknown error';
+        showToast(`❌ ${ctx}: ${msg}${error.code ? ' (' + error.code + ')' : ''}`, 'error');
+        if (error.status === 403 || String(msg).indexOf('row-level security') !== -1 || String(msg).indexOf('permission') !== -1) {
+          showToast('→ RLSポリシー/権限の適用漏れか、ログイン切れの可能性。「🔍 接続テスト」を実行してください', 'warn');
+        }
+        return true;
+      },
+      async selfTest() {
+        const out = [];
+        try {
+          if (!this.sb) this.init();
+          const { data: s } = await this.sb.auth.getSession();
+          out.push('① ログイン状態: ' + (s && s.session ? 'OK（' + this.displayName(s.session.user) + '）' : '❌ 未ログイン → 先にDiscordログイン'));
+          if (!s || !s.session) { this.showTestResult(out); return; }
+          const r1 = await this.sb.from('dm_players').select('id').limit(1);
+          out.push('② dm_players 読み取り: ' + (r1.error ? '❌ ' + r1.error.message + ' (' + (r1.error.code || r1.error.status) + ')' : 'OK'));
+          const r2 = await this.sb.from('dm_matches').select('id').limit(1);
+          out.push('③ dm_matches 読み取り: ' + (r2.error ? '❌ ' + r2.error.message + ' (' + (r2.error.code || r2.error.status) + ')' : 'OK'));
+          const r3 = await this.sb.from('dm_players').upsert({ id: this.user.id, name: this.name, updated_at: new Date().toISOString() }).select();
+          out.push('④ dm_players 書き込み: ' + (r3.error ? '❌ ' + r3.error.message + ' (' + (r3.error.code || r3.error.status) + ')' : 'OK'));
+          const r4 = await this.sb.from('dm_events').insert({ match_id: '00000000-0000-0000-0000-000000000000', payload: { ev: 'test' } });
+          const evtErr = r4.error ? r4.error : null;
+          if (evtErr && (String(evtErr.message).indexOf('dm_events') === -1 && String(evtErr.message).indexOf('foreign key') === -1 && String(evtErr.message).indexOf('violates') === -1)) {
+            out.push('⑤ dm_events 書き込み: ❌ ' + evtErr.message + ' (' + (evtErr.code || evtErr.status) + ') → 新しいSQL(dm_events作成)を実行してください');
+          } else {
+            out.push('⑤ dm_events 書き込み: ' + (evtErr ? 'テーブル未作成 → 新しいSQLを実行してください' : 'OK'));
+          }
+          out.push('※ Supabase管理画面の Table Editor で dm_players に自分の行が増えていれば④は成功です');
+        } catch (e) { out.push('例外: ' + e.message); }
+        this.showTestResult(out);
+      },
+      showTestResult(out) {
+        openGenericModal('🔍 接続テスト結果', `<pre class=\"text-[11px] text-slate-100 whitespace-pre-wrap leading-relaxed\">${out.join('\n')}</pre>`, [{ label: '閉じる', onClick: closeGenericModal }]);
+      },
+      isGuest() { return this.inMatch && this.myRole === 'guest'; },
+
+      async init() {
+        if (!this.isConfigured()) return false;
+        if (!this.sb) {
+          this.sb = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey, {
+            auth: { persistSession: true, detectSessionInUrl: true }
+          });
+        }
+        const { data } = await this.sb.auth.getSession();
+        if (data && data.session) {
+          this.user = data.session.user;
+          this.name = this.displayName(this.user);
+          try { await this.sb.realtime.setAuth(); } catch (e) {}
+          if (!this._authHooked) {
+            this._authHooked = true;
+            this.sb.auth.onAuthStateChange((event, session) => {
+              if (session) { this.user = session.user; this.name = this.displayName(this.user); }
+              try { this.sb.realtime.setAuth(session ? session.access_token : null); } catch (e2) {}
+            });
+          }
+          return true;
+        }
+        return false;
+      },
+      displayName(u) {
+        const m = (u && u.user_metadata) || {};
+        return m.full_name || m.name || m.user_name || m.global_name || (u && u.email) || 'プレイヤー';
+      },
+      async loginWithDiscord() {
+        if (!this.isConfigured()) {
+          showToast('まずコード冒頭の SUPABASE_CONFIG に URL と anon key を貼り付けてください', 'warn');
+          return;
+        }
+        await this.init();
+        const { data, error } = await this.sb.auth.signInWithOAuth({
+          provider: 'discord',
+          options: { redirectTo: location.href.split('#')[0], skipBrowserRedirect: false }
+        });
+        if (error) {
+          console.error('Discord OAuth error:', error);
+          showToast('ログインに失敗しました: ' + error.message, 'error');
+          showToast('※Supabaseの Authentication → URL Configuration に、このページのURLを登録してください', 'warn');
+        }
+      },
+      async logout() {
+        if (this._hbTimer) { clearInterval(this._hbTimer); this._hbTimer = null; }
+        if (this.sb && this.user) { try { this.sb.from('dm_players').delete().eq('id', this.user.id); } catch (e) {} }
+        if (this.sb) await this.sb.auth.signOut();
+        this.leaveMatch();
+        this.user = null; this.name = null;
+        renderOnlineModal();
+      },
+
+      /* ---- ロビー（dm_players/dm_matches テーブル + Realtime postgres_changes） ---- */
+      async joinLobby() {
+        if (!this.sb || this.lobbyCh) return;
+        if (this._lobbyTimer) clearInterval(this._lobbyTimer);
+        if (this._hbTimer) clearInterval(this._hbTimer);
+        this.lobbyCh = this.sb.channel('dm-lobby-db');
+        this.lobbyCh
+          // Realtime通知では「取得だけ」を行う。upsertを書かないのでループが起きない
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'dm_players' }, () => this.refreshLobbyRows())
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'dm_matches' }, ({ payload }) => this.onMatchRow(payload))
+          .subscribe();
+        await this.refreshLobbyRows();
+        // 心拍：45秒ごとに自分の行だけ更新（通知を受けた他クライアントは取得のみ）
+        this._hbTimer = setInterval(() => this.heartbeat(), 45000);
+        // Realtimeが効かない環境向けの二重化：2.5秒ごとにDBを直接見に行く
+        if (this._pollTimer) clearInterval(this._pollTimer);
+        this._pollTimer = setInterval(() => this.pollDb(), 2500);
+      },
+      // Realtime代替ポーリング：招待・承認・盤面イベントをすべてDBから直接取得
+      async pollDb() {
+        if (!this.sb || !this.user || this._pollBusy) return;
+        this._pollBusy = true;
+        try {
+          // ① マッチ中: dm_eventsの新着を古い順に処理
+          if (this.inMatch && this.matchId) {
+            const { data, error } = await this.sb.from('dm_events').select('id, payload').gt('id', this.lastEventId).order('id', { ascending: true }).limit(50);
+            if (!error && data && data.length) {
+              data.forEach(row => { if (row.id > this.lastEventId) this.lastEventId = row.id; });
+              data.forEach(row => { try { this.onMsg(row.payload); } catch (e) { console.error('poll onMsg error:', e); } });
+            }
+          }
+          // ② ロビー: 自分宛ての新着招待（Realtimeで検知できなかった場合の保険）
+          if (!this.inMatch) {
+            const { data: rows } = await this.sb.from('dm_matches').select('*').eq('guest_id', this.user.id).eq('status', 'invited').order('created_at', { ascending: false }).limit(5);
+            (rows || []).forEach(row => {
+              if (this.seenInvites[row.id]) return;
+              this.seenInvites[row.id] = true;
+              this.myRole = 'guest'; this.matchId = row.id; this.remoteUserId = row.host_id; this.remoteName = row.host_name;
+              this.onInvite(row);
+            });
+            // ホスト側: 招待が承認されたかを直接確認
+            if (this.myRole === 'host' && this.matchId) {
+              const { data: act } = await this.sb.from('dm_matches').select('*').eq('id', this.matchId).maybeSingle();
+              if (act && act.status === 'active' && this._seenActive !== act.id) {
+                this._seenActive = act.id;
+                this.onMatchRow({ eventType: 'UPDATE', new: act });
+              }
+            }
+          }
+        } catch (e) { console.error('pollDb error:', e); }
+        finally { this._pollBusy = false; }
+      },
+      async heartbeat() {
+        if (!this.sb || !this.user || !this.lobbyCh) return;
+        try { await this.sb.from('dm_players').upsert({ id: this.user.id, name: this.name, updated_at: new Date().toISOString() }); } catch (e) {}
+      },
+      async refreshLobbyRows() {
+        if (!this.sb || !this.user) return;
+        // 連続通知でもリクエストが爆発しないよう300msで間引く
+        if (this._refreshTimer) return;
+        this._refreshTimer = setTimeout(async () => {
+          this._refreshTimer = null;
+          try {
+            const since = new Date(Date.now() - 3 * 60 * 1000).toISOString();
+            const { data, error } = await this.sb.from('dm_players').select('id, name, updated_at').gte('updated_at', since);
+            if (error) { this.dbErr('ロビー読み込み', error); return; }
+            this.lobbyRows = (data || []).filter(p => p.id !== this.user.id);
+            renderOnlineModal();
+          } catch (e) { console.error('refreshLobbyRows error:', e); }
+        }, 300);
+      },
+      lobbyPlayers() { return this.lobbyRows || []; },
+      myOricaDefs(deckIds) { return (userData.oricas || []).filter(c => c && c.id && deckIds.includes(c.id)); },
+      registerCards(defs) {
+        // 相手だけが持つ自作カード（オリカ）を受け取った側の図鑑に登録（表示が消えないように）
+        (defs || []).forEach(d => { if (d && d.id && !CARDS_DB[d.id]) CARDS_DB[d.id] = d; });
+      },
+      async invite(p) {
+        if (!this.sb || !this.user) return;
+        let data = null;
+        // まず自作カード定義つきで試し、列が未作成（PGRST204）なら列を外して再試行
+        let res = await this.sb.from('dm_matches').insert({
+          host_id: this.user.id, host_name: this.name, guest_id: p.id, guest_name: p.name,
+          host_deck: userData.deck, host_cards: this.myOricaDefs(userData.deck), status: 'invited'
+        }).select().single();
+        if (res.error && res.error.code === 'PGRST204') {
+          res = await this.sb.from('dm_matches').insert({
+            host_id: this.user.id, host_name: this.name, guest_id: p.id, guest_name: p.name,
+            host_deck: userData.deck, status: 'invited'
+          }).select().single();
+          if (!res.error) showToast('※自作カードの受け渡しは無効です（SQLの host_cards/guest_cards 列追加を実行すると有効になります）', 'warn');
+        }
+        if (res.error) { this.dbErr('招待作成(dm_matches INSERT)', res.error); return; }
+        data = res.data;
+        this.myRole = 'host';
+        this.matchId = data.id;
+        this.remoteUserId = p.id;
+        this.remoteName = p.name;
+        showToast((p.name || '相手') + ' に招待を送りました...', 'info');
+      },
+      onMatchRow(payload) {
+        if (!this.user || !payload) return;
+        const row = payload.new;
+        if (!row || !row.id) return;
+        // ゲスト: 自分宛ての招待が届く
+        if (payload.eventType === 'INSERT' && row.status === 'invited' && row.guest_id === this.user.id) {
+          this.onInvite(row);
+          return;
+        }
+        // ホスト: 招待が承認された → 両者がマッチチャンネルに入り、ホストが対戦を開始（Realtime+ポーリングの二重検知でも1回だけ）
+        if (payload.eventType === 'UPDATE' && row.status === 'active' && row.host_id === this.user.id) {
+          if (this.inMatch) return;
+          if (Array.isArray(row.guest_cards)) this.registerCards(row.guest_cards); // ゲストの自作カードを先に登録
+          const legal = Array.isArray(row.guest_deck) ? row.guest_deck.filter(id => CARDS_DB[id]) : [];
+          this.remoteDeck = legal.length === 40 ? legal : null;
+          if (!this.remoteDeck) showToast('相手のデッキを読み込めなかったため、代わりのデッキで対戦します', 'warn');
+          this.remoteUserId = row.guest_id;
+          if (row.guest_name) this.remoteName = row.guest_name;
+          this.matchId = row.id;
+          closeGenericModal();
+          this.joinMatch().then(() => this.startOnlineBattle());
+          return;
+        }
+        // ホスト: 招待をことわられた
+        if (payload.eventType === 'UPDATE' && row.status === 'declined' && row.host_id === this.user.id) {
+          this.myRole = null; this.matchId = null;
+          showToast((row.guest_name || '相手') + 'は対戦をことわりました', 'warn');
+        }
+      },
+      onInvite(row) {
+        openGenericModal('⚔️ 対戦招待', `<p class=\"text-xs text-slate-200\"><b>${row.host_name}</b> からオンライン対戦の招待が届きました！</p>`, [
+          { label: 'ことわる', cls: 'px-4 py-2 rounded-xl bg-slate-700 text-xs font-bold', onClick: () => { closeGenericModal(); this.sb.from('dm_matches').update({ status: 'declined' }).eq('id', row.id); } },
+          { label: 'うけたらす！', cls: 'btn-duel px-4 py-2 rounded-xl text-xs font-bold text-white', onClick: () => { closeGenericModal(); this.acceptInvite(row); } }
+        ], false);
+      },
+      async acceptInvite(row) {
+        this.myRole = 'guest';
+        this.matchId = row.id;
+        this.remoteUserId = row.host_id;
+        this.remoteName = row.host_name;
+        let upd = await this.sb.from('dm_matches').update({ guest_name: this.name, guest_deck: userData.deck, guest_cards: this.myOricaDefs(userData.deck), status: 'active' }).eq('id', row.id).select().single();
+        if (upd.error && upd.error.code === 'PGRST204') {
+          upd = await this.sb.from('dm_matches').update({ guest_name: this.name, guest_deck: userData.deck, status: 'active' }).eq('id', row.id).select().single();
+        }
+        if (upd.error) { this.dbErr('招待承認(dm_matches UPDATE)', upd.error); return; }
+        const updRow = upd.data;
+        if (updRow && Array.isArray(updRow.host_cards)) this.registerCards(updRow.host_cards); // ホストの自作カードを先に登録
+        showToast('接続中...', 'info');
+        await this.joinMatch();
+      },
+
+      /* ---- マッチチャンネル ---- */
+      async joinMatch() {
+        if (this.inMatch) return; // 二重参加防止（Realtime経由とポーリング経由の同時発火対策）
+        this.inMatch = true;
+        this.gameOverFlag = false;
+        // ポーリング開始位置：既存イベントより後だけ取得
+        try {
+          const { data: last } = await this.sb.from('dm_events').select('id').order('id', { ascending: false }).limit(1);
+          this.lastEventId = (last && last.length) ? last[0].id : 0;
+        } catch (e) { this.lastEventId = 0; }
+        this._evtWarned = false;
+        if (!this._pollTimer) this._pollTimer = setInterval(() => this.pollDb(), 2500);
+        this.matchCh = this.sb.channel('dm-match-' + this.matchId);
+        this.matchCh.on('broadcast', { event: 'msg' }, ({ payload }) => this.onMsg(payload));
+        await new Promise(res => this.matchCh.subscribe(res));
+        if (this.isGuest()) {
+          openScreen('battle');
+          setHint('相手の準備中...');
+        }
+        renderOnlineModal();
+      },
+      startOnlineBattle() {
+        this.hostStarting = true;
+        try { startBattle(); } finally { this.hostStarting = false; }
+        if (this.myRole === 'host') {
+          setTimeout(() => { if (this.isHost()) this.send('hello', { name: this.name }); }, 800);
+        }
+      },
+      handleOpponentLeft() {
+        // 対戦中に相手が退出したら、AIに引き継がず対戦を終了させる
+        if (G && !G.over) {
+          G.over = true;
+          targetSelectResolve = null;
+          resetBusy();
+          openGenericModal('👋 相手が退出しました', '<p class=\"text-xs text-slate-200 text-center py-2\">対戦を終了します。ホームへ戻ります。</p>', [{ label: 'ホームへ', cls: 'px-4 py-2 rounded-xl bg-slate-700 text-xs font-bold text-white', onClick: () => { closeGenericModal(); openScreen('home'); } }], false);
+        } else {
+          showToast('相手が退出しました', 'warn');
+        }
+        this.leaveMatch();
+      },
+      leaveMatch() {
+        this._firstAnnounced = false;
+        if (this.matchCh) { this.matchCh.send({ type: 'broadcast', event: 'msg', payload: { t: 'left', _id: 'l' + Date.now().toString(36) } }); this.sb.removeChannel(this.matchCh); }
+        if (this.sb && this.matchId) {
+          if (this.myRole === 'host') { try { this.sb.from('dm_matches').update({ status: 'finished' }).eq('id', this.matchId); } catch (e) {} }
+          const delMatchId = this.matchId;
+          // 相手のポーリングが最後のメッセージを読み切る前に消さないよう、遅延させて削除
+          setTimeout(() => { try { this.sb.from('dm_events').delete().eq('match_id', delMatchId); } catch (e) {} }, 6000);
+        }
+        this.matchCh = null; this.inMatch = false; this.myRole = null;
+        this.remoteDeck = null; this.remoteName = null; this.matchId = null;
+        this.gameOverFlag = false; this.guestSel = null; this.selWaiters = {};
+      },
+
+      /* ---- 送受信 ---- */
+      send(event, payload) {
+        const msg = Object.assign({ ev: event, _id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7) }, payload);
+        if (this.matchCh) this.matchCh.send({ type: 'broadcast', event: 'msg', payload: msg });
+        // Realtimeが効かない環境向けにDBにも記録（ポーリング側で拾われる）
+        if (this.sb && this.inMatch && this.matchId) {
+          this.sb.from('dm_events').insert({ match_id: this.matchId, payload: msg }).then(({ error }) => {
+            if (error && !this._evtWarned) { this._evtWarned = true; this.dbErr('イベント送信(dm_events INSERT)', error); }
+          });
+        }
+      },
+      onMsg(m) {
+        if (!m) return;
+        // NET監視チップ：受信したメッセージを画面右下に常時表示（通信の生死が一目で分かる）
+        try { const dbg2 = document.getElementById('net-debug'); if (dbg2) dbg2.textContent = 'NET: ' + (m.ev || m.t || '?') + ' ' + new Date().toLocaleTimeString(); } catch (e) {}
+        if (m._id) {
+          if (!this._seenMsgs) this._seenMsgs = new Set();
+          if (this._seenMsgs.has(m._id)) return; // 二重経路（Realtime+ポーリング）の重複排除
+          this._seenMsgs.add(m._id);
+          if (this._seenMsgs.size > 500) this._seenMsgs = new Set([...this._seenMsgs].slice(-300));
+        }
+        const t = m.ev || m.t;
+        if (!t) return;
+        switch (t) {
+          case 'hello': if (!this.remoteName) this.remoteName = m.name; if (G) document.getElementById('enemy-name').textContent = this.remoteName; break;
+          case 'act': if (this.isHost()) this.handleGuestAct({ t2: m.t, uid: m.uid, kind: m.kind, target: m.target, index: m.index }); break;
+          case 'state': if (this.isGuest()) this.applySnapshot(m.g, m.meta); break;
+          case 'sel_req': if (this.isGuest()) this.handleSelReq(m); break;
+          case 'sel_res': if (this.isHost() && this.selWaiters[m.selId]) { this.selWaiters[m.selId](m.uid || null); delete this.selWaiters[m.selId]; } break;
+          case 'sel_cancel': if (this.isHost() && this.selWaiters[m.selId]) { this.selWaiters[m.selId](null); delete this.selWaiters[m.selId]; } break;
+          case 'block_req': if (this.isGuest()) this.handleBlockReq(m); break;
+          case 'block_res': if (this.isHost() && this.blockWaiter) { this.blockWaiter(m.uid || null); this.blockWaiter = null; } break;
+          case 'st_req': if (this.isGuest()) this.handleStReq(m); break;
+          case 'st_res': if (this.isHost() && this.stWaiter) { this.stWaiter(!!m.use); this.stWaiter = null; } break;
+          case 'anim': if (this.isGuest()) this.showAnim(m); break;
+          case 'game_over': if (this.isGuest()) { this.gameOverFlag = true; if (G) { G.over = true; } openGenericModal(m.won ? '🏆 VICTORY!!' : '💀 DEFEAT...', `<p class=\"text-xs text-slate-200 text-center py-2\">${m.reason || ''}</p>`, [{ label: 'ホームへ', cls: 'px-4 py-2 rounded-xl bg-slate-700 text-xs font-bold text-white', onClick: () => { closeGenericModal(); openScreen('home'); } }], false); } break;
+          case 'rematch_req': if (this.isHost()) { showToast('相手が再戦を希望しています', 'info'); this.startOnlineBattle(); } break;
+          case 'left': this.handleOpponentLeft(); break;
+        }
+      },
+      handleGuestAct(m) {
+        if (!G || G.over) return;
+        if (m.t2 === 'play') playCardFromHand('enemy', m.uid);
+        else if (m.t2 === 'charge') chargeManaFromHand('enemy', m.uid);
+        else if (m.t2 === 'attack') executeAttack('enemy', m.uid, m.kind === 'direct' ? { type: 'direct' } : m.kind === 'creature' ? { type: 'creature', uid: m.target } : { type: 'shield', index: m.index || 0 });
+        else if (m.t2 === 'end_turn') { if (G.active === 'enemy' && !targetSelectResolve) { runTurnEndTriggers('enemy').then(() => { const ns = advanceAfterTurnEnd('enemy'); if (ns) beginTurn(ns); }); } }
+      },
+
+      /* ---- ホスト → ゲスト 状態同期（renderBattleから呼ばれる） ---- */
+      pushState() {
+        if (!G) return;
+        this.pendingState = this.snapshot();
+        if (this.stateTimer) return;
+        this.stateTimer = setTimeout(() => {
+          this.stateTimer = null;
+          if (this.pendingState) this.send('state', this.pendingState);
+        }, 120);
+      },
+      snapshot() {
+        const convInst = i => ({ uid: i.uid, cid: i.cardId, tapped: !!i.tapped, ss: !!i.summoningSick, tpd: i.tempPowerDown || 0 });
+        const convSide = s => ({
+          deck: s.deck.map(convInst), hand: s.hand.map(convInst), shields: s.shields.map(convInst),
+          battle: s.battle.map(convInst), mana: s.mana.map(convInst), grave: s.grave.map(convInst),
+          mc: s.manaChargedThisTurn, pl: s.playedThisTurn, at: s.attackedThisTurn
+        });
+        return { g: { turn: G.turn, active: G.active, over: G.over, first: G.firstMove, iFirst: G.iAmFirst, player: convSide(G.player), enemy: convSide(G.enemy) }, meta: { from: this.user && this.user.id } };
+      },
+      applySnapshot(pack, meta) {
+        if (!pack || !pack.player || !pack.enemy) return;
+        try {
+        const rev = inst => {
+          // 未登録カード（オリカ等）は消さずに仮カードを表示（盾の枚数が勝手に減る問題の対策）
+          let card = CARDS_DB[inst.cid];
+          if (!card) card = { id: inst.cid, name: '？？？', civ: 'light', type: 'creature', cost: 0, power: 0, unknown: true };
+          return { uid: inst.uid, cardId: inst.cid, card, tapped: inst.tapped, summoningSick: inst.ss, tempPowerDown: inst.tpd || undefined };
+        };
+        const revSide = s => ({
+          deck: s.deck.map(rev).filter(Boolean), hand: s.hand.map(rev).filter(Boolean), shields: s.shields.map(rev).filter(Boolean),
+          battle: s.battle.map(rev).filter(Boolean), mana: s.mana.map(rev).filter(Boolean), grave: s.grave.map(rev).filter(Boolean),
+          manaChargedThisTurn: s.mc, playedThisTurn: s.pl, attackedThisTurn: s.at
+        });
+        // ホスト視点の player/enemy を、ゲスト視点へ入れ替え（pack自体が盤面データ）
+        // ※active（誰のターンか）も入れ替える：ホストの'player'はゲストにとって'enemy'
+        const flippedActive = pack.active === 'player' ? 'enemy' : 'player';
+        const hostPlayer = revSide(pack.player);
+        const hostEnemy = revSide(pack.enemy);
+        const oldOver = G ? G.over : false;
+        const prevActive = G ? G.active : null;
+        // 演出フォールバック：animイベントが届かない環境でも、状態差分から最低限の音・表示を出す
+        if (G && !G.over && !oldOver) {
+          try {
+            const now2 = Date.now();
+            this._lastAnim = this._lastAnim || {};
+            const recent = k => this._lastAnim[k] && (now2 - this._lastAnim[k] < 4000); // animイベントで既に再生した物はスキップ
+            const brokenSelf = G.player.shields.length - pack.enemy.shields.length;
+            const brokenOpp = G.enemy.shields.length - pack.player.shields.length;
+            if (brokenSelf > 0 && !recent('shield_break')) { showToast('🛡️ 自分のシールドがブレイクされた！', 'warn'); try { SoundFX.shieldBreak(); } catch (e) {} }
+            else if (brokenOpp > 0 && !recent('shield_break')) { showToast('⚔️ 相手のシールドをブレイク！', 'warn'); try { SoundFX.shieldBreak(); } catch (e) {} }
+            if (pack.enemy.hand.length > G.player.hand.length && !recent('play')) { try { SoundFX.draw(); } catch (e) {} }
+            const newSelfC = pack.enemy.battle.filter(b => !G.player.battle.some(x => x.uid === b.uid));
+            if (newSelfC.length && !recent('play')) { showToast(`「${newSelfC[0].card.name}」を召喚した`, 'success'); try { SoundFX.effect(); } catch (e) {} }
+            const newOppC = pack.player.battle.filter(b => !G.enemy.battle.some(x => x.uid === b.uid));
+            if (newOppC.length && !recent('play')) { showToast(`相手は「${newOppC[0].card.name}」を出した`, 'info'); try { SoundFX.effect(); } catch (e) {} }
+          } catch (e2) { console.error('diff anim error:', e2); }
+        }
+        G = {
+          turn: pack.turn, active: flippedActive, over: pack.over,
+          firstMove: pack.first || 'player',
+          iAmFirst: pack.first ? (pack.first === 'enemy') : !!pack.iFirst, // ゲスト視点：ホストのenemy＝自分
+          extraTurnPending: null, extraTurnForfeit: null,
+          difficulty: selectedDifficulty, reward: 0,
+          enemyName: this.remoteName || '対戦相手',
+          player: hostEnemy,   // ホストのenemy = ゲスト(自分)
+          enemy: hostPlayer    // ホストのplayer = 相手
+        };
+        document.getElementById('enemy-name').textContent = G.enemyName;
+        // ターン開始バナー（ゲスト側にも表示されるように）
+        if (!G.over && prevActive !== G.active) {
+          showTurnBanner(G.active === 'player' ? 'YOUR TURN' : `${G.enemyName} TURN`, `TURN ${G.turn}`, G.active === 'player');
+          if (!this._firstAnnounced) {
+            this._firstAnnounced = true;
+            showToast(G.iAmFirst ? '🎲 あなたは先攻です！' : '🎲 あなたは後攻です', 'info');
+          }
+        }
+        if (G.over && !oldOver && !this.gameOverFlag) {
+          this.gameOverFlag = true;
+          openGenericModal('⚔️ 対戦終了', '<p class=\"text-xs text-slate-200 text-center py-2\">勝敗が決しました。ホームへ戻ります。</p>', [{ label: 'ホームへ', cls: 'px-4 py-2 rounded-xl bg-slate-700 text-xs font-bold text-white', onClick: () => { closeGenericModal(); openScreen('home'); } }], false);
+        }
+        renderBattle();
+        } catch (e) { console.error('applySnapshot error:', e); }
+      },
+
+      /* ---- 選択依頼（ホストがゲストに対象選択を委ねる） ---- */
+      beginSelection(uids, prompt) {
+        const selId = 's' + (++this.selSeq) + '_' + Date.now().toString(36);
+        this.send('sel_req', { selId, uids, prompt });
+        return new Promise(resolve => { this.selWaiters[selId] = resolve; });
+      },
+      cancelSelection() {
+        // 直近の選択をキャンセル（簡易: 全waiterにnull）
+        Object.keys(this.selWaiters).forEach(k => { this.selWaiters[k](null); delete this.selWaiters[k]; });
+      },
+      handleSelReq(m) {
+        const insts = m.uids.map(uid => (G && (G.player.battle.find(c => c.uid === uid) || G.enemy.battle.find(c => c.uid === uid) || G.player.hand.find(c => c.uid === uid)))).filter(Boolean);
+        Net.guestSel = {
+          ids: new Set(m.uids),
+          resolve: (inst) => {
+            Net.guestSel = null;
+            setHint('');
+            renderBattle();
+            Net.send('sel_res', { selId: m.selId, uid: inst ? inst.uid : null });
+          }
+        };
+        setHint(m.prompt || '相手があなたの選択を待っています');
+        renderBattle();
+      },
+      /* ゲストが自分のクリーチャー選択を求められたとき（ブロック等）のローカルUI */
+      guestLocalSelect(candidates, prompt) {
+        return selectTargetCreature('player', candidates, prompt).then(inst => inst);
+      },
+
+      /* ---- ブロック判断をゲストへ委ねる ---- */
+      askRemoteBlock(attacker, blockers) {
+        this.send('block_req', { attackerUid: attacker.uid, blockerUids: blockers.map(b => b.uid), power: getBattlePower('enemy', attacker) });
+        return new Promise(resolve => {
+          this.blockWaiter = (uid) => resolve(blockers.find(b => b.uid === uid) || null);
+        });
+      },
+      handleBlockReq(m) {
+        const atk = G.enemy.battle.find(c => c.uid === m.attackerUid) || { card: { name: 'クリーチャー', power: m.power } };
+        const blockers = m.blockerUids.map(uid => G.player.battle.find(c => c.uid === uid)).filter(Boolean);
+        askPlayerBlock(atk, blockers).then(b => this.send('block_res', { uid: b ? b.uid : null }));
+      },
+
+      /* ---- S・トリガー発動判断をゲストへ委ねる ---- */
+      askRemoteST(card) {
+        this.send('st_req', { cid: card.id });
+        return new Promise(resolve => { this.stWaiter = (use) => resolve(use); });
+      },
+      handleStReq(m) {
+        const card = CARDS_DB[m.cid];
+        if (!card) { this.send('st_res', { use: false }); return; }
+        askPlayerUseST(card).then(use => this.send('st_res', { use }));
+      },
+
+      showAnim(m) {
+        // ゲスト側でホストと同じ演出を見せる（表示を最優先し、音は個別に保護）
+        try {
+          this._lastAnim = this._lastAnim || {};
+          this._lastAnim[m.k] = Date.now(); // 差分フォールバックとの重複再生を防ぐ
+          if (m.k === 'attack') {
+            showToast(`⚔️ 相手「${m.name}」が攻撃！`, 'warn');
+            try { SoundFX.attack(); } catch (e) {}
+          } else if (m.k === 'shield_break') {
+            showToast(`🛡️ 自分のシールドが${m.n}枚ブレイク！`, 'warn');
+            try { SoundFX.shieldBreak(); } catch (e) {}
+          } else if (m.k === 'play') {
+            showToast(m.type === 'spell' ? `✨ 相手は「${m.name}」を詠唱！` : `相手は「${m.name}」を召喚`, 'info');
+            try { SoundFX.effect(); } catch (e) {}
+          } else if (m.k === 'cutin') {
+            openGenericModal('⚡ S・トリガー！', `<p class=\"text-xs text-slate-200 text-center py-2\">「${m.name}」が発動！</p>`, [{ label: 'OK', onClick: closeGenericModal }], false);
+            setTimeout(() => { try { const t2 = document.getElementById('modal-title'); if (t2 && String(t2.textContent).indexOf('S・トリガー') !== -1) closeGenericModal(); } catch (e) {} }, 1500);
+          }
+        } catch (e) { console.error('showAnim error:', e); }
+      },
+      requestRematch() {
+        if (this.isHost()) this.startOnlineBattle();
+        else this.send('rematch_req', {});
+      }
+    };
+
+    /* ---- オンライン対戦モーダルUI ---- */
+    function openOnlineModal() {
+      SoundFX.click();
+      openGenericModal('🌐 オンライン対戦', '', [{ label: '閉じる', onClick: closeGenericModal }]);
+      renderOnlineModal();
+    }
+    async function renderOnlineModal() {
+      const body = document.getElementById('modal-body');
+      if (!body) return;
+      // オンライン対戦モーダルが実際に開いている時だけ描画（他のモーダル：S・トリガー・ブロック等を上書きしない）
+      const modalTitleEl = document.getElementById('modal-title');
+      if (!modalTitleEl || String(modalTitleEl.textContent).indexOf('オンライン対戦') === -1) return;
+      if (!Net.isConfigured()) {
+        body.innerHTML = `
+          <div class=\"flex flex-col gap-3 py-2 text-xs text-slate-200\">
+            <p class=\"font-bold text-amber-300\">⚙️ 最初にSupabaseの接続設定が必要です</p>
+            <ol class=\"list-decimal ml-4 leading-relaxed space-y-1\">
+              <li>duel_v11.html をテキストエディタで開く</li>
+              <li>冒頭の <code class=\"bg-slate-800 px-1 rounded\">SUPABASE_CONFIG</code> に、Supabase管理画面 → Project Settings → API の<br><b>Project URL</b> と <b>anon public key</b> を貼り付け</li>
+              <li>Authentication → Providers → Discord は設定済みならそのままOK</li>
+              <li>ファイルを保存して再読み込み</li>
+            </ol>
+            <p class=\"text-slate-400\">※テーブルやポリシー(RLS)の設定は不要です。認証とリアルタイム通信だけで動きます。</p>
+          </div>`;
+        return;
+      }
+      const logged = await Net.init();
+      if (!logged) {
+        body.innerHTML = `<div class=\"flex flex-col items-center gap-3 py-4\">
+          <p class=\"text-xs text-slate-300 text-center\">Discordアカウントでログインして<br>オンライン対戦に参加しよう！</p>
+          <button onclick=\"Net.loginWithDiscord()\" class=\"px-6 py-3 rounded-xl bg-[#5865F2] hover:brightness-110 border border-indigo-300 font-bold text-sm text-white flex items-center gap-2\">🎮 Discordでログイン</button>
+        </div>`;
+        return;
+      }
+      if (!Net.lobbyCh) await Net.joinLobby();
+      const players = Net.lobbyPlayers();
+      const rows = players.length ? players.map(p => `
+        <div class=\"flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-900/80 border border-slate-700\">
+          <span class=\"text-xs font-bold text-slate-100 truncate\">🎮 ${p.name || 'プレイヤー'}</span>
+          <button onclick=\'Net.invite(${JSON.stringify(p).replace(/'/g, "&#39;")})\' class=\"px-3 py-1.5 rounded-lg btn-duel text-[11px] font-bold text-white shrink-0\">招待</button>
+        </div>`).join('')
+        : '<p class=\"text-xs text-slate-400 text-center py-6\">他のプレイヤーを待っています...<br>（友達にこのページを開いてもらおう！）</p>';
+      body.innerHTML = `
+        <div class=\"flex flex-col gap-3 py-2\">
+          <div class=\"flex items-center justify-between px-1\">
+            <span class=\"text-xs font-bold text-emerald-300\">✅ ${Net.name} としてログイン中</span>
+            <button onclick=\"Net.selfTest()\" class=\"text-[11px] text-amber-300 underline\">🔍 接続テスト</button>
+            <button onclick=\"Net.logout()\" class=\"text-[11px] text-slate-400 underline\">ログアウト</button>
+          </div>
+          <div class=\"flex flex-col gap-2\">${rows}</div>
+          <p class=\"text-[10px] text-slate-500 text-center\">招待を受けた側が「うけたらす」を押すと対戦が始まります</p>
+        </div>`;
+    }
+
+    /* =========================================================================
        16. アプリ起動初期化
     ========================================================================= */
     window.onload = function () {
       loadUserData();
+      // 対戦画面にNET監視チップを追加（通信受信の可視化用）
+      const battleScr = document.getElementById('screen-battle');
+      if (battleScr && !document.getElementById('net-debug')) {
+        const dbg = document.createElement('div');
+        dbg.id = 'net-debug';
+        dbg.className = 'fixed bottom-1 right-1 z-[300] text-[9px] font-mono text-slate-400 bg-slate-950/80 border border-slate-700 rounded px-1.5 py-0.5 pointer-events-none';
+        dbg.textContent = 'NET: -';
+        battleScr.appendChild(dbg);
+      }
       startCardImagePreload(); // duel_(カードid).png を一括プリロード（完了まで「読み込み中」表示）
       initDeckSearchControls();
       updateHomeHeader();
@@ -6407,6 +7072,7 @@
       }
     };
   </script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 </body>
